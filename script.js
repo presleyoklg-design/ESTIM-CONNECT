@@ -35,10 +35,13 @@ function navigate(viewName) {
   target.classList.add("active");
 
   document.querySelectorAll(".nav-btn").forEach(button => {
-    button.classList.toggle(
-      "active",
-      button.dataset.view === viewName
-    );
+    const isCurrent = button.dataset.view === viewName;
+    button.classList.toggle("active", isCurrent);
+    if (isCurrent) {
+      button.setAttribute("aria-current", "page");
+    } else {
+      button.removeAttribute("aria-current");
+    }
   });
 
   pageTitle.textContent = titles[viewName] || "ESTIM CONNECT";
@@ -90,10 +93,10 @@ document.getElementById("login-form").addEventListener("submit", function(event)
 
   if (student && student.email === email) {
     updateProfile();
-    showToast("Bienvenue dans votre espace étudiant !");
+    showToast("Profil de démonstration retrouvé. Connexion non sécurisée.");
     navigate("accueil");
   } else {
-    showToast("Aucun compte de démonstration trouvé avec cet e-mail. Essayez d'abord l'inscription.");
+    showToast("Aucun profil temporaire trouvé. Créez d'abord un profil de démonstration.");
   }
 
   this.reset();
