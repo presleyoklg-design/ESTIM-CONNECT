@@ -906,3 +906,43 @@ footer {
   }
     }
   
+
+
+/* Refonte institutionnelle — actions de bienvenue */
+.welcome-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.welcome-secondary-btn {
+  border: 1px solid rgba(255,255,255,.55);
+  border-radius: 9px;
+  padding: 12px 16px;
+  background: rgba(255,255,255,.10);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.welcome-secondary-btn:hover {
+  background: rgba(255,255,255,.20);
+  transform: translateY(-2px);
+}
+
+.welcome-secondary-btn:focus-visible {
+  outline: 3px solid rgba(255,255,255,.45);
+  outline-offset: 3px;
+}
+
+@media (max-width: 650px) {
+  .welcome-actions {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .welcome-actions button {
+    max-width: 100%;
+  }
+}
