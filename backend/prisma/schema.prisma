@@ -1,0 +1,147 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  STUDENT
+  TEACHER
+  ADMIN
+  SUPER_ADMIN
+}
+
+enum AccountStatus {
+  PENDING
+  ACTIVE
+  SUSPENDED
+  ARCHIVED
+}
+
+enum AnnouncementStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum DocumentVisibility {
+  STUDENTS
+  TEACHERS
+  ALL_AUTHENTICATED
+}
+
+model User {
+  id           String        @id @default(cuid())
+  email        String        @unique
+  passwordHash String
+  firstName    String
+  lastName     String
+  role         UserRole      @default(STUDENT)
+  status       AccountStatus @default(PENDING)
+  student      Student?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  auditEvents  AuditLog[]    @relation("AuditActor")
+
+  @@index([role, status])
+}
+
+model Student {
+  id             String   @id @default(cuid())
+  userId         String   @unique
+  studentNumber  String?  @unique
+  programme      String?
+  studyLevel     String?
+  academicYear   String?
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  enrolments     Enrolment[]
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+model Course {
+  id          String       @id @default(cuid())
+  code        String?      @unique
+  title       String
+  description String?
+  programme   String?
+  studyLevel  String?
+  teacherId   String?
+  teacher     User?        @relation(fields: [teacherId], references: [id], onDelete: SetNull)
+  enrolments  Enrolment[]
+  sessions    ClassSession[]
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  @@index([programme, studyLevel])
+}
+
+model Enrolment {
+  id        String   @id @default(cuid())
+  studentId String
+  courseId  String
+  createdAt DateTime @default(now())
+  student   Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  course    Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@unique([studentId, courseId])
+  @@index([courseId])
+}
+
+model ClassSession {
+  id        String   @id @default(cuid())
+  courseId  String
+  startsAt  DateTime
+  endsAt    DateTime
+  room      String?
+  notes     String?
+  course    Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@index([startsAt, endsAt])
+  @@index([courseId, startsAt])
+}
+
+model Announcement {
+  id          String             @id @default(cuid())
+  title       String
+  body        String
+  status      AnnouncementStatus @default(DRAFT)
+  publishedAt DateTime?
+  authorId    String
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+
+  @@index([status, publishedAt])
+}
+
+model LearningDocument {
+  id          String             @id @default(cuid())
+  title       String
+  description String?
+  storageKey  String
+  mimeType    String
+  visibility  DocumentVisibility @default(STUDENTS)
+  uploadedBy  String
+  createdAt   DateTime           @default(now())
+
+  @@index([visibility, createdAt])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  action     String
+  entityType String
+  entityId   String?
+  metadata   Json?
+  ipAddress  String?
+  createdAt  DateTime @default(now())
+  actor      User?    @relation("AuditActor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([actorId, createdAt])
+  @@index([entityType, entityId])
+}
