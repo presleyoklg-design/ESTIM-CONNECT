@@ -83,54 +83,97 @@ if (titles[initialView]) {
   });
 }
 
-// Inscription de démonstration
-document.getElementById("register-form").addEventListener("submit", function(event) {
+// Authentification réelle via l'API ESTIM CONNECT.
+const API_BASE_URL = (document.querySelector('meta[name="estim-api-base-url"]')?.content || "").trim().replace(/\/$/, "");
+const SESSION_KEY = "estim_connect_session_token";
+
+function getSessionToken() {
+  try { return sessionStorage.getItem(SESSION_KEY); } catch { return null; }
+}
+function setSessionToken(token) {
+  try { if (token) sessionStorage.setItem(SESSION_KEY, token); else sessionStorage.removeItem(SESSION_KEY); }
+  catch { showToast("Le stockage sécurisé de session est indisponible dans ce navigateur."); }
+}
+async function apiRequest(path, options = {}) {
+  if (!API_BASE_URL) throw new Error("Le serveur ESTIM CONNECT n'est pas encore configuré. L'accès sera activé après le déploiement de l'API.");
+  const headers = new Headers(options.headers || {});
+  headers.set("Accept", "application/json");
+  if (options.body) headers.set("Content-Type", "application/json");
+  const token = getSessionToken();
+  if (token) headers.set("Authorization", "Bearer " + token);
+  let response;
+  try {
+    response = await fetch(API_BASE_URL + path, { ...options, headers });
+  } catch {
+    throw new Error("Impossible de joindre le serveur. Vérifiez votre connexion ou réessayez plus tard.");
+  }
+  if (response.status === 204) return null;
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(payload.message || "Une erreur est survenue pendant la requête.");
+  return payload;
+}
+
+function applyAuthenticatedUser(user) {
+  student = {
+    nom: user.lastName || "",
+    prenom: user.firstName || "",
+    email: user.email || "",
+    matricule: user.studentNumber || "Non renseigné",
+    filiere: user.programme || "Non renseignée",
+    niveau: user.studyLevel || "Non renseigné",
+    role: user.role || "STUDENT"
+  };
+  updateProfile();
+  const state = document.getElementById("profile-session-state");
+  if (state) state.textContent = "Session sécurisée active";
+}
+
+document.getElementById("register-form")?.addEventListener("submit", function(event) {
   event.preventDefault();
+  showToast("L'inscription en ligne n'est pas encore activée. Aucun faux compte n'a été créé.");
+});
 
-  const data = new FormData(this);
-  const password = data.get("password");
-  const confirm = data.get("confirm");
-
-  if (password !== confirm) {
-    showToast("Les deux mots de passe ne correspondent pas.");
+document.getElementById("login-form")?.addEventListener("submit", async function(event) {
+  event.preventDefault();
+  const form = this;
+  const submitButton = form.querySelector('button[type="submit"]');
+  const data = new FormData(form);
+  const identifier = String(data.get("email") || "").trim();
+  const password = String(data.get("password") || "");
+  if (!identifier || !password) {
+    showToast("Saisissez votre adresse e-mail ou votre matricule et votre mot de passe.");
     return;
   }
-
-  student = {
-    nom: data.get("nom"),
-    prenom: data.get("prenom"),
-    email: data.get("email"),
-    matricule: data.get("matricule") || "Non renseigné",
-    filiere: data.get("filiere"),
-    niveau: data.get("niveau"),
-    role: data.get("role") || "etudiant"
-  };
-
-  // Aucun mot de passe n'est enregistré.
-  updateProfile();
-  this.reset();
-
-  showToast("Inscription de démonstration réussie !");
-  navigate("profil");
-});
-
-// Connexion de démonstration
-document.getElementById("login-form").addEventListener("submit", function(event) {
-  event.preventDefault();
-
-  const data = new FormData(this);
-  const email = data.get("email");
-
-  if (student && (student.email === email || student.matricule === email)) {
-    updateProfile();
-    showToast("Profil de démonstration retrouvé. Connexion non sécurisée.");
+  if (submitButton) { submitButton.disabled = true; submitButton.textContent = "Connexion…"; }
+  try {
+    const result = await apiRequest("/api/auth/login", {
+      method: "POST",
+      body: JSON.stringify({ identifier, password })
+    });
+    if (!result?.token || !result?.user) throw new Error("Réponse de connexion invalide.");
+    setSessionToken(result.token);
+    applyAuthenticatedUser(result.user);
+    form.reset();
+    showToast("Connexion réussie.");
     navigate("accueil");
-  } else {
-    showToast("Aucun profil temporaire trouvé. Créez d'abord un profil de démonstration.");
+  } catch (error) {
+    showToast(error instanceof Error ? error.message : "Connexion impossible.");
+  } finally {
+    if (submitButton) { submitButton.disabled = false; submitButton.textContent = "Accéder à mon espace"; }
   }
-
-  this.reset();
 });
+
+async function restoreAuthenticatedSession() {
+  if (!getSessionToken()) return;
+  try {
+    const result = await apiRequest("/api/auth/me");
+    if (!result?.user) throw new Error("Session invalide.");
+    applyAuthenticatedUser(result.user);
+  } catch {
+    setSessionToken(null);
+  }
+}
+void restoreAuthenticatedSession();
 
 // Actualiser les informations du profil
 function updateProfile() {
@@ -151,22 +194,24 @@ function updateProfile() {
   document.getElementById("profile-matricule").textContent =
     student.matricule;
 
-  const initial = student.prenom.trim().charAt(0).toLocaleUpperCase("fr");
+  const initial = (student.prenom || student.nom || "É").trim().charAt(0).toLocaleUpperCase("fr");
   document.getElementById("profile-avatar").textContent = initial;
   const profileMini = document.getElementById("profile-mini");
   if (profileMini) profileMini.textContent = initial;
 
   const sessionState = document.getElementById("profile-session-state");
   if (sessionState) {
-    sessionState.textContent = "Session de démonstration active";
+    sessionState.textContent = "Session sécurisée active";
     sessionState.classList.add("is-active");
   }
 }
 
-// Fermer la session de démonstration
-document.getElementById("logout-btn").addEventListener("click", () => {
+// Fermer la session authentifiée.
+document.getElementById("logout-btn")?.addEventListener("click", async () => {
+  try { if (getSessionToken()) await apiRequest("/api/auth/logout", { method: "POST" }); }
+  catch { /* La session locale est supprimée même si le serveur est momentanément inaccessible. */ }
+  setSessionToken(null);
   student = null;
-
   document.getElementById("profile-name").textContent = "Étudiant ESTIM";
   document.getElementById("profile-email").textContent = "Aucune session ouverte";
   document.getElementById("profile-filiere").textContent = "Non renseignée";
@@ -180,9 +225,8 @@ document.getElementById("logout-btn").addEventListener("click", () => {
     sessionState.textContent = "Aucune session active";
     sessionState.classList.remove("is-active");
   }
-
-  showToast("Session de démonstration fermée.");
-  navigate("accueil");
+  showToast("Session fermée.");
+  navigate("connexion");
 });
 
 // Bouton de notifications
