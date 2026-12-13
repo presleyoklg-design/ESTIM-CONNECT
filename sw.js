@@ -1,11 +1,11 @@
-const CACHE_NAME = "estim-connect-shell-v4";
+const CACHE_NAME = "estim-connect-shell-v5";
 const APP_SHELL = [
   "./",
   "./index.html",
   "./Style.css",
   "./script.js",
   "./manifest.webmanifest",
-  "./assets/estim-icon.svg",
+  "./assets/1000449863(2).jpg",
   "./assets/icon-192.png",
   "./assets/icon-512.png"
 ];
