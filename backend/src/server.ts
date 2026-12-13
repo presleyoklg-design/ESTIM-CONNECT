@@ -68,7 +68,7 @@ export async function buildApp(options: BuildAppOptions = {}) {
     credentials: false,
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]
   });
-  await app.register(rateLimit, { max: 100, timeWindow: "1 minute" });
+  await app.register(rateLimit, { max: 30, timeWindow: "1 minute" });
 
   app.addHook("onClose", async () => {
     if (database) await database.$disconnect();
@@ -92,9 +92,7 @@ export async function buildApp(options: BuildAppOptions = {}) {
     }
   });
 
-  app.post("/api/auth/login", {
-    config: { rateLimit: { max: 5, timeWindow: "1 minute" } },
-  }, async (request, reply) => {
+  app.post("/api/auth/login", async (request, reply) => {
     if (!database?.user || !database.session) {
       return reply.code(503).send({ error: "AUTH_UNAVAILABLE", message: "Le service de connexion n'est pas configuré." });
     }
