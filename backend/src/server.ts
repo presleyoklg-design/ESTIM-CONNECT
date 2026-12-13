@@ -1,5 +1,5 @@
 import "dotenv/config";
-import Fastify from "fastify";
+import Fastify, { type FastifyRequest } from "fastify";
 import cors from "@fastify/cors";
 import helmet from "@fastify/helmet";
 import rateLimit from "@fastify/rate-limit";
@@ -20,7 +20,7 @@ const envSchema = z.object({
 const env = envSchema.parse(process.env);
 
 type DatabaseClient = Pick<PrismaClient, "$queryRawUnsafe" | "$disconnect"> &
-  Partial<Pick<PrismaClient, "user" | "session">>;
+  Partial<Pick<PrismaClient, "user" | "session" | "workspace" | "workspaceMember" | "workspaceDocument" | "workspaceRevision">>;
 type BuildAppOptions = { database?: DatabaseClient | null };
 
 const SESSION_DURATION_MS = 12 * 60 * 60 * 1000;
@@ -180,6 +180,172 @@ export async function buildApp(options: BuildAppOptions = {}) {
       await database.session.deleteMany({ where: { tokenHash: digestToken(token) } });
     }
     return reply.code(204).send();
+  });
+
+
+  const getAuthenticatedUser = async (request: FastifyRequest) => {
+    const token = bearerToken(request.headers.authorization);
+    if (!token || !database?.session) return null;
+    const session = await database.session.findUnique({
+      where: { tokenHash: digestToken(token) },
+      include: { user: true }
+    });
+    if (!session) return null;
+    if (session.expiresAt <= new Date() || session.user.status !== "ACTIVE") {
+      await database.session.delete({ where: { id: session.id } });
+      return null;
+    }
+    return session.user;
+  };
+
+  app.get("/api/workspaces", async (request, reply) => {
+    if (!database?.workspace) return reply.code(503).send({ error: "WORKSPACE_UNAVAILABLE" });
+    const user = await getAuthenticatedUser(request);
+    if (!user) return reply.code(401).send({ error: "UNAUTHENTICATED" });
+    const workspaces = await database.workspace.findMany({
+      where: {
+        archivedAt: null,
+        OR: [{ ownerId: user.id }, { members: { some: { userId: user.id } } }]
+      },
+      orderBy: { updatedAt: "desc" },
+      include: { _count: { select: { members: true, documents: true } } }
+    });
+    return { workspaces };
+  });
+
+  app.post("/api/workspaces", async (request, reply) => {
+    if (!database?.workspace) return reply.code(503).send({ error: "WORKSPACE_UNAVAILABLE" });
+    const user = await getAuthenticatedUser(request);
+    if (!user) return reply.code(401).send({ error: "UNAUTHENTICATED" });
+    const input = z.object({
+      name: z.string().trim().min(1).max(100),
+      description: z.string().trim().max(2000).optional(),
+      kind: z.enum(["GROUP", "THESIS", "COURSE", "PERSONAL"]).default("GROUP")
+    }).safeParse(request.body);
+    if (!input.success) return reply.code(400).send({ error: "INVALID_REQUEST" });
+    const workspace = await database.workspace.create({
+      data: {
+        name: input.data.name,
+        description: input.data.description,
+        kind: input.data.kind,
+        ownerId: user.id,
+        members: { create: { userId: user.id, role: "OWNER" } }
+      },
+      include: { _count: { select: { members: true, documents: true } } }
+    });
+    return reply.code(201).send({ workspace });
+  });
+
+  app.get("/api/workspaces/:workspaceId", async (request, reply) => {
+    if (!database?.workspace || !database.workspaceMember) return reply.code(503).send({ error: "WORKSPACE_UNAVAILABLE" });
+    const user = await getAuthenticatedUser(request);
+    if (!user) return reply.code(401).send({ error: "UNAUTHENTICATED" });
+    const { workspaceId } = request.params as { workspaceId: string };
+    const workspace = await database.workspace.findFirst({
+      where: {
+        id: workspaceId,
+        archivedAt: null,
+        OR: [{ ownerId: user.id }, { members: { some: { userId: user.id } } }]
+      },
+      include: {
+        members: { select: { id: true, userId: true, role: true, joinedAt: true, user: { select: { firstName: true, lastName: true, email: true } } } },
+        _count: { select: { documents: true } }
+      }
+    });
+    if (!workspace) return reply.code(404).send({ error: "WORKSPACE_NOT_FOUND" });
+    return { workspace };
+  });
+
+  app.post("/api/workspaces/:workspaceId/documents", async (request, reply) => {
+    if (!database?.workspaceMember || !database.workspaceDocument) return reply.code(503).send({ error: "DOCUMENTS_UNAVAILABLE" });
+    const user = await getAuthenticatedUser(request);
+    if (!user) return reply.code(401).send({ error: "UNAUTHENTICATED" });
+    const { workspaceId } = request.params as { workspaceId: string };
+    const membership = await database.workspaceMember.findUnique({
+      where: { workspaceId_userId: { workspaceId, userId: user.id } }
+    });
+    if (!membership || !["OWNER", "EDITOR"].includes(membership.role)) {
+      return reply.code(403).send({ error: "INSUFFICIENT_PERMISSIONS" });
+    }
+    const input = z.object({
+      title: z.string().trim().min(1).max(160),
+      type: z.enum(["DOCUMENT", "SPREADSHEET", "PRESENTATION", "WHITEBOARD", "THESIS"]).default("DOCUMENT"),
+      content: z.record(z.string(), z.unknown()).default({})
+    }).safeParse(request.body);
+    if (!input.success) return reply.code(400).send({ error: "INVALID_REQUEST" });
+    const document = await database.workspaceDocument.create({
+      data: {
+        workspaceId,
+        title: input.data.title,
+        type: input.data.type,
+        content: input.data.content as any,
+        createdById: user.id
+      }
+    });
+    return reply.code(201).send({ document });
+  });
+
+  app.get("/api/workspaces/:workspaceId/documents", async (request, reply) => {
+    if (!database?.workspaceMember || !database.workspaceDocument) return reply.code(503).send({ error: "DOCUMENTS_UNAVAILABLE" });
+    const user = await getAuthenticatedUser(request);
+    if (!user) return reply.code(401).send({ error: "UNAUTHENTICATED" });
+    const { workspaceId } = request.params as { workspaceId: string };
+    const membership = await database.workspaceMember.findUnique({
+      where: { workspaceId_userId: { workspaceId, userId: user.id } }
+    });
+    if (!membership) return reply.code(404).send({ error: "WORKSPACE_NOT_FOUND" });
+    const documents = await database.workspaceDocument.findMany({
+      where: { workspaceId },
+      orderBy: { updatedAt: "desc" },
+      select: { id: true, title: true, type: true, version: true, createdById: true, createdAt: true, updatedAt: true }
+    });
+    return { documents };
+  });
+
+  app.patch("/api/workspaces/:workspaceId/documents/:documentId", async (request, reply) => {
+    if (!database?.workspaceMember || !database.workspaceDocument || !database.workspaceRevision) {
+      return reply.code(503).send({ error: "DOCUMENTS_UNAVAILABLE" });
+    }
+    const user = await getAuthenticatedUser(request);
+    if (!user) return reply.code(401).send({ error: "UNAUTHENTICATED" });
+    const { workspaceId, documentId } = request.params as { workspaceId: string; documentId: string };
+    const membership = await database.workspaceMember.findUnique({
+      where: { workspaceId_userId: { workspaceId, userId: user.id } }
+    });
+    if (!membership || !["OWNER", "EDITOR"].includes(membership.role)) {
+      return reply.code(403).send({ error: "INSUFFICIENT_PERMISSIONS" });
+    }
+    const input = z.object({
+      expectedVersion: z.number().int().positive(),
+      title: z.string().trim().min(1).max(160).optional(),
+      content: z.record(z.string(), z.unknown()).optional()
+    }).refine((value) => value.title !== undefined || value.content !== undefined).safeParse(request.body);
+    if (!input.success) return reply.code(400).send({ error: "INVALID_REQUEST" });
+    const current = await database.workspaceDocument.findFirst({ where: { id: documentId, workspaceId } });
+    if (!current) return reply.code(404).send({ error: "DOCUMENT_NOT_FOUND" });
+    if (current.version !== input.data.expectedVersion) {
+      return reply.code(409).send({ error: "VERSION_CONFLICT", currentVersion: current.version });
+    }
+    const changed = await database.workspaceDocument.updateMany({
+      where: { id: documentId, workspaceId, version: input.data.expectedVersion },
+      data: {
+        ...(input.data.title !== undefined ? { title: input.data.title } : {}),
+        ...(input.data.content !== undefined ? { content: input.data.content as any } : {}),
+        version: { increment: 1 }
+      }
+    });
+    if (changed.count !== 1) return reply.code(409).send({ error: "VERSION_CONFLICT" });
+    const document = await database.workspaceDocument.findFirst({ where: { id: documentId, workspaceId } });
+    await database.workspaceRevision.create({
+      data: {
+        workspaceId,
+        documentId,
+        authorId: user.id,
+        version: document.version,
+        content: document.content
+      }
+    });
+    return { document };
   });
 
   app.setNotFoundHandler((_request, reply) => reply.code(404).send({
