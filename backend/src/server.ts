@@ -5,8 +5,11 @@ import helmet from "@fastify/helmet";
 import rateLimit from "@fastify/rate-limit";
 import { PrismaClient } from "@prisma/client";
 import { pathToFileURL } from "node:url";
+import { createHash, randomBytes, scrypt as scryptCallback, timingSafeEqual } from "node:crypto";
+import { promisify } from "node:util";
 import { z } from "zod";
 
+const scrypt = promisify(scryptCallback);
 const envSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   PORT: z.coerce.number().int().positive().default(4000),
@@ -14,21 +17,42 @@ const envSchema = z.object({
   FRONTEND_ORIGIN: z.string().url().default("http://localhost:5500"),
   DATABASE_URL: z.string().url().optional()
 });
-
 const env = envSchema.parse(process.env);
 
-type DatabaseClient = Pick<PrismaClient, "$queryRawUnsafe" | "$disconnect">;
+type DatabaseClient = Pick<PrismaClient, "$queryRawUnsafe" | "$disconnect"> &
+  Partial<Pick<PrismaClient, "user" | "session">>;
+type BuildAppOptions = { database?: DatabaseClient | null };
 
-type BuildAppOptions = {
-  // Injection réservée aux tests; en production Prisma utilise DATABASE_URL.
-  database?: DatabaseClient | null;
-};
+const SESSION_DURATION_MS = 12 * 60 * 60 * 1000;
+
+export async function hashPassword(password: string): Promise<string> {
+  const salt = randomBytes(16);
+  const derived = (await scrypt(password, salt, 64)) as Buffer;
+  return `scrypt$${salt.toString("hex")}$${derived.toString("hex")}`;
+}
+
+async function verifyPassword(password: string, encoded: string): Promise<boolean> {
+  const [algorithm, saltHex, hashHex, extra] = encoded.split("$");
+  if (algorithm !== "scrypt" || !saltHex || !hashHex || extra !== undefined) return false;
+  if (!/^[a-f0-9]{32}$/i.test(saltHex) || !/^[a-f0-9]{128}$/i.test(hashHex)) return false;
+  const expected = Buffer.from(hashHex, "hex");
+  const actual = (await scrypt(password, Buffer.from(saltHex, "hex"), expected.length)) as Buffer;
+  return timingSafeEqual(expected, actual);
+}
+
+function digestToken(token: string): string {
+  return createHash("sha256").update(token).digest("hex");
+}
+
+function bearerToken(header: string | undefined): string | null {
+  if (!header) return null;
+  const match = /^Bearer ([A-Za-z0-9_-]{40,})$/.exec(header);
+  return match?.[1] ?? null;
+}
 
 export async function buildApp(options: BuildAppOptions = {}) {
   const database: DatabaseClient | undefined =
-    options.database === null
-      ? undefined
-      : options.database ?? (env.DATABASE_URL ? new PrismaClient() : undefined);
+    options.database === null ? undefined : options.database ?? (env.DATABASE_URL ? new PrismaClient() : undefined);
 
   const app = Fastify({
     logger: {
@@ -50,7 +74,6 @@ export async function buildApp(options: BuildAppOptions = {}) {
     if (database) await database.$disconnect();
   });
 
-  // Liveness : confirme que le processus API répond, sans dépendre de PostgreSQL.
   app.get("/api/health", async () => ({
     status: "ok",
     service: "estim-connect-api",
@@ -58,48 +81,82 @@ export async function buildApp(options: BuildAppOptions = {}) {
     timestamp: new Date().toISOString()
   }));
 
-  // Readiness : confirme que l'API peut effectivement joindre sa base de données.
   app.get("/api/ready", async (_request, reply) => {
-    if (!database) {
-      return reply.code(503).send({
-        status: "not_ready",
-        service: "estim-connect-api",
-        database: "not_configured"
-      });
-    }
-
+    if (!database) return reply.code(503).send({ status: "not_ready", service: "estim-connect-api", database: "not_configured" });
     try {
       await database.$queryRawUnsafe("SELECT 1");
-      return {
-        status: "ready",
-        service: "estim-connect-api",
-        database: "connected"
-      };
+      return { status: "ready", service: "estim-connect-api", database: "connected" };
     } catch (error) {
       app.log.warn({ err: error }, "Contrôle de disponibilité PostgreSQL échoué");
-      return reply.code(503).send({
-        status: "not_ready",
-        service: "estim-connect-api",
-        database: "unavailable"
-      });
+      return reply.code(503).send({ status: "not_ready", service: "estim-connect-api", database: "unavailable" });
     }
   });
 
-  app.setNotFoundHandler((_request, reply) =>
-    reply.code(404).send({
-      error: "NOT_FOUND",
-      message: "Cette route API n'existe pas."
-    })
-  );
+  app.post("/api/auth/login", {
+    config: { rateLimit: { max: 5, timeWindow: "1 minute" } },
+    schema: {
+      body: z.object({
+        email: z.string().trim().email().max(254),
+        password: z.string().min(1).max(256)
+      })
+    }
+  }, async (request, reply) => {
+    if (!database?.user || !database.session) {
+      return reply.code(503).send({ error: "AUTH_UNAVAILABLE", message: "Le service de connexion n'est pas configuré." });
+    }
+    const { email, password } = request.body as { email: string; password: string };
+    const user = await database.user.findUnique({ where: { email: email.toLowerCase() } });
+    if (!user || user.status !== "ACTIVE" || !(await verifyPassword(password, user.passwordHash))) {
+      return reply.code(401).send({ error: "INVALID_CREDENTIALS", message: "Identifiants incorrects ou compte indisponible." });
+    }
 
-  app.setErrorHandler((error, _request, reply) => {
-    app.log.error(error);
-    return reply.code(500).send({
-      error: "INTERNAL_SERVER_ERROR",
-      message: "Une erreur interne est survenue."
+    const token = randomBytes(32).toString("base64url");
+    const expiresAt = new Date(Date.now() + SESSION_DURATION_MS);
+    await database.session.create({
+      data: { tokenHash: digestToken(token), userId: user.id, expiresAt }
+    });
+    return reply.code(200).send({
+      token,
+      tokenType: "Bearer",
+      expiresAt: expiresAt.toISOString(),
+      user: { id: user.id, email: user.email, firstName: user.firstName, lastName: user.lastName, role: user.role }
     });
   });
 
+  app.get("/api/auth/me", async (request, reply) => {
+    const token = bearerToken(request.headers.authorization);
+    if (!token || !database?.session) {
+      return reply.code(401).send({ error: "UNAUTHENTICATED", message: "Session absente ou invalide." });
+    }
+    const session = await database.session.findUnique({
+      where: { tokenHash: digestToken(token) },
+      include: { user: true }
+    });
+    if (!session || session.expiresAt <= new Date() || session.user.status !== "ACTIVE") {
+      if (session) await database.session.delete({ where: { id: session.id } });
+      return reply.code(401).send({ error: "SESSION_EXPIRED", message: "La session a expiré ou le compte est indisponible." });
+    }
+    return {
+      user: { id: session.user.id, email: session.user.email, firstName: session.user.firstName, lastName: session.user.lastName, role: session.user.role },
+      expiresAt: session.expiresAt.toISOString()
+    };
+  });
+
+  app.post("/api/auth/logout", async (request, reply) => {
+    const token = bearerToken(request.headers.authorization);
+    if (token && database?.session) {
+      await database.session.deleteMany({ where: { tokenHash: digestToken(token) } });
+    }
+    return reply.code(204).send();
+  });
+
+  app.setNotFoundHandler((_request, reply) => reply.code(404).send({
+    error: "NOT_FOUND", message: "Cette route API n'existe pas."
+  }));
+  app.setErrorHandler((error, _request, reply) => {
+    app.log.error(error);
+    return reply.code(500).send({ error: "INTERNAL_SERVER_ERROR", message: "Une erreur interne est survenue." });
+  });
   return app;
 }
 
@@ -114,22 +171,12 @@ async function startServer() {
     process.exitCode = 1;
     return;
   }
-
   const shutdown = async (signal: string) => {
     app.log.info({ signal }, "Arrêt demandé");
-    try {
-      await app.close();
-      process.exitCode = 0;
-    } catch (error) {
-      app.log.error(error);
-      process.exitCode = 1;
-    }
+    try { await app.close(); process.exitCode = 0; }
+    catch (error) { app.log.error(error); process.exitCode = 1; }
   };
-
   process.once("SIGINT", () => void shutdown("SIGINT"));
   process.once("SIGTERM", () => void shutdown("SIGTERM"));
 }
-
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  await startServer();
-}
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await startServer();
