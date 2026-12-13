@@ -67,14 +67,11 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   width: 43px;
   height: 43px;
   border-radius: 13px;
-  background: var(--green);
-  color: white;
-  display: grid;
-  place-items: center;
-  font-size: 25px;
-  font-weight: 800;
+  display: block;
+  object-fit: cover;
   box-shadow: 0 5px 14px rgba(18,126,42,.2);
 }
+
 
 .brand strong {
   display: block;
