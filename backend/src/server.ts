@@ -20,7 +20,7 @@ const envSchema = z.object({
 const env = envSchema.parse(process.env);
 
 type DatabaseClient = Pick<PrismaClient, "$queryRawUnsafe" | "$disconnect"> &
-  Partial<Pick<PrismaClient, "user" | "session" | "workspace" | "workspaceMember" | "workspaceInvitation" | "workspaceDocument" | "workspaceRevision">>;
+  Partial<Pick<PrismaClient, "user" | "session" | "workspace" | "workspaceMember" | "workspaceInvitation" | "workspaceDocument" | "workspaceRevision" | "workspaceComment">>;
 type BuildAppOptions = { database?: DatabaseClient | null };
 
 const SESSION_DURATION_MS = 12 * 60 * 60 * 1000;
@@ -353,6 +353,61 @@ export async function buildApp(options: BuildAppOptions = {}) {
     if (!existing) await database.workspaceMember.create({ data: { workspaceId: invitation.workspaceId, userId: user.id, role: invitation.role } });
     await database.workspaceInvitation.update({ where: { id: invitation.id }, data: { status: "ACCEPTED", acceptedAt: new Date(), recipientId: user.id } });
     return { accepted: true, workspaceId: invitation.workspaceId, role: invitation.role };
+  });
+
+  app.get("/api/workspaces/:workspaceId/documents/:documentId/comments", async (request, reply) => {
+    if (!database?.workspaceMember || !database.workspaceComment) return reply.code(503).send({ error: "COMMENTS_UNAVAILABLE" });
+    const user = await getAuthenticatedUser(request);
+    if (!user) return reply.code(401).send({ error: "UNAUTHENTICATED" });
+    const { workspaceId, documentId } = request.params as { workspaceId: string; documentId: string };
+    const membership = await database.workspaceMember.findUnique({ where: { workspaceId_userId: { workspaceId, userId: user.id } } });
+    if (!membership) return reply.code(404).send({ error: "WORKSPACE_NOT_FOUND" });
+    const document = await database.workspaceDocument.findFirst({ where: { id: documentId, workspaceId }, select: { id: true } });
+    if (!document) return reply.code(404).send({ error: "DOCUMENT_NOT_FOUND" });
+    const comments = await database.workspaceComment.findMany({
+      where: { workspaceId, documentId },
+      orderBy: { createdAt: "asc" },
+      select: { id: true, body: true, resolvedAt: true, createdAt: true, updatedAt: true, author: { select: { id: true, firstName: true, lastName: true } } }
+    });
+    return { comments, canComment: ["OWNER", "EDITOR", "COMMENTER"].includes(membership.role), canManage: membership.role === "OWNER" };
+  });
+
+  app.post("/api/workspaces/:workspaceId/documents/:documentId/comments", async (request, reply) => {
+    if (!database?.workspaceMember || !database.workspaceComment || !database.workspaceDocument) return reply.code(503).send({ error: "COMMENTS_UNAVAILABLE" });
+    const user = await getAuthenticatedUser(request);
+    if (!user) return reply.code(401).send({ error: "UNAUTHENTICATED" });
+    const { workspaceId, documentId } = request.params as { workspaceId: string; documentId: string };
+    const membership = await database.workspaceMember.findUnique({ where: { workspaceId_userId: { workspaceId, userId: user.id } } });
+    if (!membership || !["OWNER", "EDITOR", "COMMENTER"].includes(membership.role)) return reply.code(403).send({ error: "INSUFFICIENT_PERMISSIONS" });
+    const input = z.object({ body: z.string().trim().min(1).max(5000) }).safeParse(request.body);
+    if (!input.success) return reply.code(400).send({ error: "INVALID_REQUEST" });
+    const document = await database.workspaceDocument.findFirst({ where: { id: documentId, workspaceId }, select: { id: true } });
+    if (!document) return reply.code(404).send({ error: "DOCUMENT_NOT_FOUND" });
+    const comment = await database.workspaceComment.create({
+      data: { workspaceId, documentId, authorId: user.id, body: input.data.body },
+      select: { id: true, body: true, resolvedAt: true, createdAt: true, updatedAt: true, author: { select: { id: true, firstName: true, lastName: true } } }
+    });
+    return reply.code(201).send({ comment });
+  });
+
+  app.patch("/api/workspaces/:workspaceId/documents/:documentId/comments/:commentId", async (request, reply) => {
+    if (!database?.workspaceMember || !database.workspaceComment) return reply.code(503).send({ error: "COMMENTS_UNAVAILABLE" });
+    const user = await getAuthenticatedUser(request);
+    if (!user) return reply.code(401).send({ error: "UNAUTHENTICATED" });
+    const { workspaceId, documentId, commentId } = request.params as { workspaceId: string; documentId: string; commentId: string };
+    const membership = await database.workspaceMember.findUnique({ where: { workspaceId_userId: { workspaceId, userId: user.id } } });
+    if (!membership) return reply.code(404).send({ error: "WORKSPACE_NOT_FOUND" });
+    const input = z.object({ resolved: z.boolean() }).safeParse(request.body);
+    if (!input.success) return reply.code(400).send({ error: "INVALID_REQUEST" });
+    const comment = await database.workspaceComment.findFirst({ where: { id: commentId, workspaceId, documentId }, select: { id: true, authorId: true } });
+    if (!comment) return reply.code(404).send({ error: "COMMENT_NOT_FOUND" });
+    if (comment.authorId !== user.id && membership.role !== "OWNER") return reply.code(403).send({ error: "INSUFFICIENT_PERMISSIONS" });
+    const updated = await database.workspaceComment.update({
+      where: { id: commentId },
+      data: { resolvedAt: input.data.resolved ? new Date() : null },
+      select: { id: true, body: true, resolvedAt: true, createdAt: true, updatedAt: true }
+    });
+    return { comment: updated };
   });
 
   app.get("/api/workspaces/:workspaceId/documents/:documentId", async (request, reply) => {
