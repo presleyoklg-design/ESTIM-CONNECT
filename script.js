@@ -254,3 +254,43 @@ document.getElementById("notification-btn").addEventListener("click", () => {
   search.addEventListener("input", updateAnnouncements);
   updateAnnouncements();
 })();
+
+
+// Recherche et filtres de la bibliothèque documentaire
+(() => {
+  const library = document.getElementById("document-library");
+  const search = document.getElementById("document-search");
+  const count = document.getElementById("document-count");
+  const empty = document.getElementById("document-empty");
+  const filters = Array.from(document.querySelectorAll(".document-filter"));
+  if (!library || !search || !count || !empty || !filters.length) return;
+
+  const resources = Array.from(library.querySelectorAll(".document-resource"));
+  let activeCategory = "all";
+
+  function updateDocuments() {
+    const query = search.value.trim().toLocaleLowerCase("fr");
+    let visible = 0;
+    resources.forEach(resource => {
+      const categoryMatches = activeCategory === "all" || resource.dataset.documentCategory === activeCategory;
+      const textMatches = resource.textContent.toLocaleLowerCase("fr").includes(query);
+      const show = categoryMatches && textMatches;
+      resource.hidden = !show;
+      if (show) visible++;
+    });
+    count.textContent = visible + (visible > 1 ? " ressources" : " ressource");
+    empty.hidden = visible !== 0;
+  }
+
+  filters.forEach(button => button.addEventListener("click", () => {
+    activeCategory = button.dataset.documentFilter;
+    filters.forEach(item => {
+      const active = item === button;
+      item.classList.toggle("active", active);
+      item.setAttribute("aria-pressed", String(active));
+    });
+    updateDocuments();
+  }));
+  search.addEventListener("input", updateDocuments);
+  updateDocuments();
+})();
