@@ -225,6 +225,9 @@ async function saveCurrentDocument() {
     return;
   }
   const data = currentToolData();
+  if (data.type === "DOCUMENT") { write("docs-title", data.title); write("docs-body", data.content.html); }
+  if (data.type === "THESIS") { write("memoire-title", data.title); write("memoire-body", data.content.html); }
+  if (data.type === "SPREADSHEET") Object.entries(data.content.cells).forEach(([key, value]) => write("sheet-" + key, value));
   status("Enregistrement sur le serveur…");
   try {
     let result;
@@ -325,20 +328,6 @@ if (oldMemoryTitle) $("workspace-memory-title").value = oldMemoryTitle;
 if (oldMemoryBody) $("workspace-memory-editor").innerHTML = safeHtml(oldMemoryBody);
 document.querySelectorAll("[data-cell]").forEach((cell) => { cell.value = read("sheet-" + cell.dataset.cell); });
 
-document.querySelectorAll("[data-workspace-save]").forEach((button) => {
-  button.addEventListener("click", () => {
-    const tool = button.dataset.workspaceSave;
-    if (tool === "docs") {
-      write("docs-title", $("workspace-doc-title").value);
-      write("docs-body", $("workspace-doc-editor").innerHTML);
-    } else if (tool === "memoire") {
-      write("memoire-title", $("workspace-memory-title").value);
-      write("memoire-body", $("workspace-memory-editor").innerHTML);
-    } else if (tool === "sheets") {
-      document.querySelectorAll("[data-cell]").forEach((cell) => write("sheet-" + cell.dataset.cell, cell.value));
-    }
-  }, { once: true });
-});
 
 document.querySelectorAll('[data-view="workspace"]').forEach((button) => button.addEventListener("click", () => { void loadWorkspaceList(); }));
 if (hasSession()) void loadWorkspaceList();
