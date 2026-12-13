@@ -212,10 +212,115 @@ async function openDocument(id) {
     const result = await apiRequest("/api/workspaces/" + encodeURIComponent(activeWorkspaceId) + "/documents/" + encodeURIComponent(id));
     populateDocument(result.document);
     status("Document chargé depuis le serveur. Version " + result.document.version + ".");
+    await loadDocumentComments();
   } catch (error) {
     status(error instanceof Error ? error.message : "Impossible d’ouvrir ce document.");
   }
 }
+
+async function loadDocumentComments() {
+  const list = $("workspace-comments-list");
+  const form = $("workspace-comment-form");
+  if (!list || !activeWorkspaceId || !activeDocument?.id || !hasSession()) {
+    if (list) list.innerHTML = '<p class="workspace-empty">Ouvrez un document enregistré pour afficher les commentaires.</p>';
+    if (form) form.hidden = true;
+    return;
+  }
+  try {
+    const result = await apiRequest("/api/workspaces/" + encodeURIComponent(activeWorkspaceId) + "/documents/" + encodeURIComponent(activeDocument.id) + "/comments");
+    if (form) form.hidden = !result.canComment;
+    list.replaceChildren();
+    if (!result.comments?.length) {
+      list.innerHTML = '<p class="workspace-empty">Aucun commentaire pour le moment. Lancez la discussion.</p>';
+    }
+    (result.comments || []).forEach((comment) => {
+      const item = document.createElement("article");
+      item.className = "workspace-comment-item" + (comment.resolvedAt ? " is-resolved" : "");
+      const heading = document.createElement("div");
+      heading.className = "workspace-comment-meta";
+      const author = document.createElement("strong");
+      author.textContent = [comment.author?.firstName, comment.author?.lastName].filter(Boolean).join(" ") || "Membre";
+      const date = document.createElement("time");
+      date.dateTime = comment.createdAt;
+      date.textContent = new Date(comment.createdAt).toLocaleString("fr-FR");
+      heading.append(author, date);
+      const body = document.createElement("p");
+      body.textContent = comment.body;
+      item.append(heading, body);
+      if (comment.resolvedAt) {
+        const state = document.createElement("small");
+        state.textContent = "Discussion résolue";
+        item.appendChild(state);
+      } else if (comment.author?.id === result.currentUserId || result.canManage) {
+        const resolve = document.createElement("button");
+        resolve.type = "button";
+        resolve.className = "workspace-action workspace-action-secondary";
+        resolve.textContent = "Marquer comme résolu";
+        resolve.addEventListener("click", async () => {
+          resolve.disabled = true;
+          try {
+            await apiRequest("/api/workspaces/" + encodeURIComponent(activeWorkspaceId) + "/documents/" + encodeURIComponent(activeDocument.id) + "/comments/" + encodeURIComponent(comment.id), {
+              method: "PATCH", body: JSON.stringify({ resolved: true })
+            });
+            await loadDocumentComments();
+          } catch (error) {
+            status(error instanceof Error ? error.message : "Impossible de résoudre ce commentaire.", $("workspace-comment-status"));
+            resolve.disabled = false;
+          }
+        });
+        item.appendChild(resolve);
+      }
+      list.appendChild(item);
+    });
+    status("Discussion actualisée · " + (result.comments?.length || 0) + " commentaire(s).", $("workspace-comment-status"));
+  } catch (error) {
+    status(error instanceof Error ? error.message : "Impossible de charger les commentaires.", $("workspace-comment-status"));
+  }
+}
+
+async function checkForRemoteDocumentChanges() {
+  if (!activeWorkspaceId || !activeDocument?.id || !hasSession()) return;
+  try {
+    const result = await apiRequest("/api/workspaces/" + encodeURIComponent(activeWorkspaceId) + "/documents/" + encodeURIComponent(activeDocument.id));
+    if (result.document.version > activeDocument.version) {
+      const target = $("workspace-cloud-status");
+      if (!target || target.dataset.remoteVersion === String(result.document.version)) return;
+      target.dataset.remoteVersion = String(result.document.version);
+      target.replaceChildren();
+      const message = document.createElement("span");
+      message.textContent = "Une nouvelle version du document est disponible (version " + result.document.version + "). ";
+      const reload = document.createElement("button");
+      reload.type = "button";
+      reload.className = "workspace-action";
+      reload.textContent = "Recharger la version";
+      reload.addEventListener("click", () => { void openDocument(activeDocument.id); });
+      target.append(message, reload);
+    }
+  } catch { /* Une vérification temporairement indisponible ne bloque pas l’édition. */ }
+}
+
+$("workspace-comment-form")?.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (!activeDocument?.id || !activeWorkspaceId) return status("Enregistrez d’abord ce document pour ouvrir sa discussion.", $("workspace-comment-status"));
+  const input = $("workspace-comment-input");
+  const body = input.value.trim();
+  if (!body) return;
+  const button = event.currentTarget.querySelector('button[type="submit"]');
+  button.disabled = true;
+  try {
+    await apiRequest("/api/workspaces/" + encodeURIComponent(activeWorkspaceId) + "/documents/" + encodeURIComponent(activeDocument.id) + "/comments", {
+      method: "POST", body: JSON.stringify({ body })
+    });
+    input.value = "";
+    await loadDocumentComments();
+  } catch (error) {
+    status(error instanceof Error ? error.message : "Impossible de publier le commentaire.", $("workspace-comment-status"));
+  } finally {
+    button.disabled = false;
+  }
+});
+
+$("workspace-comments-refresh")?.addEventListener("click", () => { void loadDocumentComments(); void checkForRemoteDocumentChanges(); });
 
 async function saveCurrentDocument() {
   if (!hasSession()) {
@@ -245,7 +350,10 @@ async function saveCurrentDocument() {
       });
     }
     activeDocument = result.document;
+    const cloudNotice = $("workspace-cloud-status");
+    if (cloudNotice) delete cloudNotice.dataset.remoteVersion;
     await loadDocumentsKeepSelection();
+    await loadDocumentComments();
     status("Enregistré sur le serveur · version " + activeDocument.version + ".");
   } catch (error) {
     const message = error instanceof Error ? error.message : "Échec de l’enregistrement.";
@@ -295,6 +403,7 @@ workspacePicker?.addEventListener("change", async () => {
   activeWorkspaceId = workspacePicker.value;
   activeDocument = null;
   await loadDocuments();
+  await loadDocumentComments();
 });
 documentPicker?.addEventListener("change", () => { void openDocument(documentPicker.value); });
 $("workspace-refresh")?.addEventListener("click", () => { void loadWorkspaceList(); });
@@ -486,4 +595,5 @@ document.querySelectorAll("[data-cell]").forEach((cell) => { cell.value = read("
 
 document.querySelectorAll('[data-view="workspace"]').forEach((button) => button.addEventListener("click", () => { void loadWorkspaceList(); }));
 if (hasSession()) { void loadWorkspaceList(); void acceptWorkspaceInviteFromUrl(); }
+window.setInterval(() => { void loadDocumentComments(); void checkForRemoteDocumentChanges(); }, 6000);
 })();
