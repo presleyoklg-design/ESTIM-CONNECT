@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#127E2A">
   <meta name="description" content="ESTIM CONNECT - Votre espace académique numérique">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./assets/estim-icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./assets/estim-icon.svg">
   <title>ESTIM CONNECT</title>
   <link rel="stylesheet" href="Style.css">
 </head>
@@ -354,6 +357,14 @@
   </nav>
 
   <div id="toast" class="toast" role="status"></div>
+  <script>
+    if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js", { scope: "./" })
+          .catch((error) => console.error("ESTIM CONNECT : service worker non enregistré", error));
+      });
+    }
+  </script>
   <script src="script.js"></script>
 </body>
               </html>
