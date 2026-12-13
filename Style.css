@@ -1524,3 +1524,15 @@ footer {
   .brand-logo { width: 48px; height: 48px; flex-basis: 48px; }
   .login-card .login-symbol { width: 88px; height: 88px; }
 }
+
+
+/* Logo institutionnel visible dans le panneau d'accueil */
+.welcome-symbol img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  padding: 8px;
+  border-radius: 50%;
+  background: #fff;
+}
