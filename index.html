@@ -438,6 +438,24 @@
             <p>Un espace pour rédiger, organiser les données, préparer les présentations et construire vos idées ensemble.</p>
             <span class="workspace-demo-label">Version de démonstration · Brouillons enregistrés sur cet appareil</span>
           </div>
+          <div class="workspace-cloud-panel" aria-label="Espaces de travail partagés">
+            <div class="workspace-cloud-heading">
+              <div><strong>Mes espaces de travail</strong><p>Vos documents sont enregistrés sur le serveur lorsque vous êtes connecté.</p></div>
+              <button type="button" class="workspace-action" id="workspace-refresh">Actualiser</button>
+            </div>
+            <div class="workspace-cloud-controls">
+              <label class="workspace-field-label" for="workspace-picker">Espace actif</label>
+              <select id="workspace-picker" class="workspace-title-input" aria-label="Choisir un espace de travail"><option value="">Connectez-vous pour afficher vos espaces</option></select>
+              <form id="workspace-create-form" class="workspace-create-form">
+                <input id="workspace-create-name" maxlength="100" required placeholder="Nom du nouvel espace (ex. Groupe mémoire)" aria-label="Nom du nouvel espace">
+                <select id="workspace-create-kind" aria-label="Type d'espace"><option value="GROUP">Travail de groupe</option><option value="THESIS">Mémoire</option><option value="COURSE">Cours</option><option value="PERSONAL">Personnel</option></select>
+                <button type="submit" class="workspace-action">Créer un espace</button>
+              </form>
+              <label class="workspace-field-label" for="workspace-document-picker">Document enregistré dans cet espace</label>
+              <select id="workspace-document-picker" class="workspace-title-input" aria-label="Choisir un document"><option value="">Nouveau document</option></select>
+              <p id="workspace-cloud-status" class="workspace-status" role="status" aria-live="polite">Connectez-vous pour synchroniser vos travaux entre vos appareils.</p>
+            </div>
+          </div>
           <div class="workspace-toolbar" role="tablist" aria-label="Outils de travail">
             <button class="workspace-tab active" role="tab" aria-selected="true" data-workspace-tool="docs">ESTIM Docs</button>
             <button class="workspace-tab" role="tab" aria-selected="false" data-workspace-tool="sheets">ESTIM Sheets</button>
