@@ -3,6 +3,7 @@ import Fastify from "fastify";
 import cors from "@fastify/cors";
 import helmet from "@fastify/helmet";
 import rateLimit from "@fastify/rate-limit";
+import { PrismaClient } from "@prisma/client";
 import { pathToFileURL } from "node:url";
 import { z } from "zod";
 
@@ -10,12 +11,25 @@ const envSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   PORT: z.coerce.number().int().positive().default(4000),
   HOST: z.string().default("0.0.0.0"),
-  FRONTEND_ORIGIN: z.string().url().default("http://localhost:5500")
+  FRONTEND_ORIGIN: z.string().url().default("http://localhost:5500"),
+  DATABASE_URL: z.string().url().optional()
 });
 
 const env = envSchema.parse(process.env);
 
-export async function buildApp() {
+type DatabaseClient = Pick<PrismaClient, "$queryRawUnsafe" | "$disconnect">;
+
+type BuildAppOptions = {
+  // Injection réservée aux tests; en production Prisma utilise DATABASE_URL.
+  database?: DatabaseClient | null;
+};
+
+export async function buildApp(options: BuildAppOptions = {}) {
+  const database: DatabaseClient | undefined =
+    options.database === null
+      ? undefined
+      : options.database ?? (env.DATABASE_URL ? new PrismaClient() : undefined);
+
   const app = Fastify({
     logger: {
       level: env.NODE_ENV === "production" ? "info" : "debug",
@@ -32,12 +46,44 @@ export async function buildApp() {
   });
   await app.register(rateLimit, { max: 100, timeWindow: "1 minute" });
 
+  app.addHook("onClose", async () => {
+    if (database) await database.$disconnect();
+  });
+
+  // Liveness : confirme que le processus API répond, sans dépendre de PostgreSQL.
   app.get("/api/health", async () => ({
     status: "ok",
     service: "estim-connect-api",
     environment: env.NODE_ENV,
     timestamp: new Date().toISOString()
   }));
+
+  // Readiness : confirme que l'API peut effectivement joindre sa base de données.
+  app.get("/api/ready", async (_request, reply) => {
+    if (!database) {
+      return reply.code(503).send({
+        status: "not_ready",
+        service: "estim-connect-api",
+        database: "not_configured"
+      });
+    }
+
+    try {
+      await database.$queryRawUnsafe("SELECT 1");
+      return {
+        status: "ready",
+        service: "estim-connect-api",
+        database: "connected"
+      };
+    } catch (error) {
+      app.log.warn({ err: error }, "Contrôle de disponibilité PostgreSQL échoué");
+      return reply.code(503).send({
+        status: "not_ready",
+        service: "estim-connect-api",
+        database: "unavailable"
+      });
+    }
+  });
 
   app.setNotFoundHandler((_request, reply) =>
     reply.code(404).send({
@@ -66,6 +112,7 @@ async function startServer() {
     app.log.error(error);
     await app.close();
     process.exitCode = 1;
+    return;
   }
 
   const shutdown = async (signal: string) => {
