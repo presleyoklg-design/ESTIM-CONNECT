@@ -50,6 +50,8 @@ model User {
   workspaceMemberships WorkspaceMember[]
   workspaceInvitationsSent WorkspaceInvitation[] @relation("InvitationSender")
   workspaceInvitationsReceived WorkspaceInvitation[] @relation("InvitationRecipient")
+  workspaceDocumentsCreated WorkspaceDocument[] @relation("WorkspaceDocumentCreator")
+  workspaceRevisions WorkspaceRevision[]
   workspaceComments WorkspaceComment[]
   workspaceRevisions WorkspaceRevision[]
 
@@ -225,6 +227,7 @@ model WorkspaceDocument {
   version     Int                   @default(1)
   createdById String
   workspace   Workspace             @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  creator     User                  @relation("WorkspaceDocumentCreator", fields: [createdById], references: [id], onDelete: Restrict)
   comments    WorkspaceComment[]
   revisions   WorkspaceRevision[]
   createdAt   DateTime              @default(now())
