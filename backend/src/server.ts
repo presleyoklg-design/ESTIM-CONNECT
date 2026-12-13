@@ -356,7 +356,7 @@ export async function buildApp(options: BuildAppOptions = {}) {
   });
 
   app.get("/api/workspaces/:workspaceId/documents/:documentId/comments", async (request, reply) => {
-    if (!database?.workspaceMember || !database.workspaceComment) return reply.code(503).send({ error: "COMMENTS_UNAVAILABLE" });
+    if (!database?.workspaceMember || !database.workspaceComment || !database.workspaceDocument) return reply.code(503).send({ error: "COMMENTS_UNAVAILABLE" });
     const user = await getAuthenticatedUser(request);
     if (!user) return reply.code(401).send({ error: "UNAUTHENTICATED" });
     const { workspaceId, documentId } = request.params as { workspaceId: string; documentId: string };
