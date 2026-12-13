@@ -214,3 +214,43 @@ document.getElementById("notification-btn").addEventListener("click", () => {
   next.addEventListener("click", () => selectDay(selectedDay + 1));
   selectDay(0);
 })();
+
+
+// Recherche et filtres des annonces
+(() => {
+  const list = document.getElementById("announcement-list");
+  const search = document.getElementById("announcement-search");
+  const count = document.getElementById("announcement-count");
+  const empty = document.getElementById("announcement-empty");
+  const filters = Array.from(document.querySelectorAll(".announcement-filter"));
+  if (!list || !search || !count || !empty || !filters.length) return;
+
+  const cards = Array.from(list.querySelectorAll(".announcement"));
+  let activeFilter = "all";
+
+  function updateAnnouncements() {
+    const query = search.value.trim().toLocaleLowerCase("fr");
+    let visible = 0;
+    cards.forEach(card => {
+      const matchesCategory = activeFilter === "all" || card.dataset.category === activeFilter;
+      const matchesText = card.textContent.toLocaleLowerCase("fr").includes(query);
+      const show = matchesCategory && matchesText;
+      card.hidden = !show;
+      if (show) visible++;
+    });
+    count.textContent = visible + (visible > 1 ? " annonces affichées" : " annonce affichée");
+    empty.hidden = visible !== 0;
+  }
+
+  filters.forEach(button => button.addEventListener("click", () => {
+    activeFilter = button.dataset.filter;
+    filters.forEach(item => {
+      const active = item === button;
+      item.classList.toggle("active", active);
+      item.setAttribute("aria-pressed", String(active));
+    });
+    updateAnnouncements();
+  }));
+  search.addEventListener("input", updateAnnouncements);
+  updateAnnouncements();
+})();
