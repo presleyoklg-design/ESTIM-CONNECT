@@ -173,3 +173,44 @@ document.getElementById("notification-btn").addEventListener("click", () => {
   showToast("Vous n'avez aucune nouvelle notification.");
 });
     
+
+
+// Navigation de l'emploi du temps par jour
+(() => {
+  const dayNames = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi"];
+  const tabs = Array.from(document.querySelectorAll(".day-tab"));
+  const cards = Array.from(document.querySelectorAll(".course-card"));
+  const label = document.getElementById("selected-day-label");
+  const list = document.getElementById("timetable-list");
+  const previous = document.getElementById("previous-day");
+  const next = document.getElementById("next-day");
+  if (!tabs.length || !label || !list || !previous || !next) return;
+
+  let selectedDay = 0;
+  const emptyMessage = document.createElement("p");
+  emptyMessage.className = "timetable-empty";
+  emptyMessage.textContent = "Aucun cours d’exemple n’est renseigné pour cette journée.";
+
+  function selectDay(day) {
+    selectedDay = (day + dayNames.length) % dayNames.length;
+    label.textContent = dayNames[selectedDay];
+    tabs.forEach((tab, index) => {
+      const active = index === selectedDay;
+      tab.classList.toggle("active", active);
+      tab.setAttribute("aria-pressed", String(active));
+    });
+    let visibleCount = 0;
+    cards.forEach(card => {
+      const visible = Number(card.dataset.day) === selectedDay;
+      card.hidden = !visible;
+      if (visible) visibleCount++;
+    });
+    if (!visibleCount && !emptyMessage.isConnected) list.appendChild(emptyMessage);
+    if (visibleCount && emptyMessage.isConnected) emptyMessage.remove();
+  }
+
+  tabs.forEach((tab, index) => tab.addEventListener("click", () => selectDay(index)));
+  previous.addEventListener("click", () => selectDay(selectedDay - 1));
+  next.addEventListener("click", () => selectDay(selectedDay + 1));
+  selectDay(0);
+})();
