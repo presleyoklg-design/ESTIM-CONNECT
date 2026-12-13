@@ -1657,3 +1657,39 @@ body {
 .nav-btn, .notification, .stat-card, .profile-detail-icon {
   -webkit-tap-highlight-color: transparent;
 }
+
+/* Finition visuelle — suppression des contours clairs des icônes et tableaux */
+.stat-icon,
+.notice-icon,
+.profile-detail-icon,
+.module-tile-icon,
+.module-list-icon,
+.document-file,
+.document-icon {
+  border: 0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+}
+
+.table-card,
+.module-panel:has(.module-table-wrap) {
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+.table-card table,
+.table-card th,
+.table-card td,
+.module-table,
+.module-table th,
+.module-table td {
+  outline: 0;
+}
+
+.table-card th,
+.table-card td,
+.module-table th,
+.module-table td {
+  border-left: 0;
+  border-right: 0;
+}
