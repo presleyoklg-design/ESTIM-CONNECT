@@ -418,23 +418,47 @@
           <p class="documents-disclaimer">Les ressources affichées sont des rubriques de démonstration. Aucun fichier officiel n'est encore publié et aucun téléchargement n'est proposé à ce stade.</p>
         </section>
 
-        <section class="view" id="profil">
-          <div class="section-heading">
-            <div>
-              <h2>Mon profil</h2>
-              <p>Vos informations de démonstration.</p>
+        <section class="view" id="profil" aria-label="Profil étudiant">
+          <div class="profile-page-intro">
+            <span class="eyebrow">ESPACE PERSONNEL</span>
+            <h2>Mon profil étudiant</h2>
+            <p>Consultez les informations associées à votre profil de démonstration.</p>
+          </div>
+
+          <div class="profile-overview">
+            <div class="profile-identity">
+              <div class="profile-avatar" id="profile-avatar" aria-hidden="true">É</div>
+              <div class="profile-identity-text">
+                <span class="profile-kicker">PROFIL ÉTUDIANT</span>
+                <h3 id="profile-name">Étudiant ESTIM</h3>
+                <p id="profile-email">Aucune session ouverte</p>
+                <span class="profile-session-state" id="profile-session-state">Aucune session active</span>
+              </div>
+            </div>
+            <div class="profile-overview-note">
+              <span class="profile-note-icon" aria-hidden="true">i</span>
+              <p>Cette page présente les données temporaires de la démonstration. Elles ne sont pas enregistrées sur un serveur.</p>
             </div>
           </div>
-          <div class="profile-card">
-            <div class="profile-avatar" id="profile-avatar">É</div>
-            <h3 id="profile-name">Étudiant ESTIM</h3>
-            <p id="profile-email">Aucune session ouverte</p>
-            <div class="profile-info">
-              <div><small>Filière</small><strong id="profile-filiere">Non renseignée</strong></div>
-              <div><small>Niveau</small><strong id="profile-niveau">Non renseigné</strong></div>
-              <div><small>Matricule</small><strong id="profile-matricule">Non renseigné</strong></div>
+
+          <div class="profile-details-heading">
+            <div>
+              <h3>Informations académiques</h3>
+              <p>Les champs seront alimentés par votre dossier étudiant lorsque le service sera opérationnel.</p>
             </div>
-            <button class="secondary-btn" id="logout-btn">Fermer la session de démonstration</button>
+          </div>
+          <div class="profile-info profile-details-grid">
+            <div><span class="profile-detail-icon" aria-hidden="true">▤</span><small>Filière</small><strong id="profile-filiere">Non renseignée</strong></div>
+            <div><span class="profile-detail-icon" aria-hidden="true">▦</span><small>Niveau d'études</small><strong id="profile-niveau">Non renseigné</strong></div>
+            <div><span class="profile-detail-icon" aria-hidden="true">№</span><small>Matricule</small><strong id="profile-matricule">Non renseigné</strong></div>
+          </div>
+
+          <div class="profile-account-actions">
+            <div>
+              <h3>Gestion de la session</h3>
+              <p>Vous pouvez fermer votre session de démonstration sur cet appareil.</p>
+            </div>
+            <button class="secondary-btn" id="logout-btn" type="button">Fermer la session</button>
           </div>
         </section>
 
