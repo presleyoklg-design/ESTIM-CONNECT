@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
-import { buildApp } from "../dist/server.js";
+import { buildApp, hashPassword } from "../dist/server.js";
 
 let app;
 
@@ -95,4 +95,72 @@ test("les en-têtes de sécurité HTTP sont présents", async () => {
   const response = await app.inject({ method: "GET", url: "/api/health" });
   assert.ok(response.headers["x-content-type-options"]);
   assert.ok(response.headers["x-frame-options"]);
+});
+
+
+test("POST /api/auth/login accepte un matricule étudiant et ouvre une session", async () => {
+  const password = "MotDePasse-Test-2026";
+  const user = {
+    id: "student-1",
+    email: "etudiant@example.com",
+    passwordHash: await hashPassword(password),
+    firstName: "Amina",
+    lastName: "Test",
+    role: "STUDENT",
+    status: "ACTIVE",
+    student: { studentNumber: "EST-2026-001", programme: "GRH", studyLevel: "Licence 3" }
+  };
+  let createdSession;
+  const database = {
+    user: { findFirst: async ({ where }) => {
+      assert.equal(where.OR[1].student.is.studentNumber, "EST-2026-001");
+      return user;
+    }},
+    session: {
+      create: async ({ data }) => { createdSession = data; return { id: "session-1", ...data }; },
+      findUnique: async () => ({ id: "session-1", expiresAt: new Date(Date.now() + 60_000), user }),
+      delete: async () => {},
+      deleteMany: async () => ({ count: 1 })
+    },
+    $disconnect: async () => {}
+  };
+  const authApp = await buildApp({ database });
+
+  try {
+    const response = await authApp.inject({
+      method: "POST",
+      url: "/api/auth/login",
+      payload: { identifier: "EST-2026-001", password }
+    });
+    assert.equal(response.statusCode, 200);
+    const body = response.json();
+    assert.equal(body.user.studentNumber, "EST-2026-001");
+    assert.equal(body.user.role, "STUDENT");
+    assert.equal(typeof body.token, "string");
+    assert.ok(createdSession.tokenHash);
+    assert.equal(createdSession.userId, "student-1");
+  } finally {
+    await authApp.close();
+  }
+});
+
+test("POST /api/auth/login rejette une requête sans identifiant valide", async () => {
+  const database = {
+    user: { findFirst: async () => null },
+    session: { create: async () => ({}) },
+    $disconnect: async () => {}
+  };
+  const authApp = await buildApp({ database });
+
+  try {
+    const response = await authApp.inject({
+      method: "POST",
+      url: "/api/auth/login",
+      payload: { identifier: "", password: "x" }
+    });
+    assert.equal(response.statusCode, 400);
+    assert.equal(response.json().error, "INVALID_REQUEST");
+  } finally {
+    await authApp.close();
+  }
 });
