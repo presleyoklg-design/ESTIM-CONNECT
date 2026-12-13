@@ -149,8 +149,10 @@ function updateProfile() {
   document.getElementById("profile-matricule").textContent =
     student.matricule;
 
-  document.getElementById("profile-avatar").textContent =
-    student.prenom.charAt(0).toUpperCase();
+  const initial = student.prenom.trim().charAt(0).toLocaleUpperCase("fr");
+  document.getElementById("profile-avatar").textContent = initial;
+  const profileMini = document.getElementById("profile-mini");
+  if (profileMini) profileMini.textContent = initial;
 
   const sessionState = document.getElementById("profile-session-state");
   if (sessionState) {
@@ -169,6 +171,8 @@ document.getElementById("logout-btn").addEventListener("click", () => {
   document.getElementById("profile-niveau").textContent = "Non renseigné";
   document.getElementById("profile-matricule").textContent = "Non renseigné";
   document.getElementById("profile-avatar").textContent = "É";
+  const profileMini = document.getElementById("profile-mini");
+  if (profileMini) profileMini.textContent = "É";
   const sessionState = document.getElementById("profile-session-state");
   if (sessionState) {
     sessionState.textContent = "Aucune session active";
