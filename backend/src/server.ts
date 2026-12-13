@@ -256,6 +256,23 @@ export async function buildApp(options: BuildAppOptions = {}) {
     return { workspace };
   });
 
+  app.get("/api/workspaces/:workspaceId/documents/:documentId", async (request, reply) => {
+    if (!database?.workspaceMember || !database.workspaceDocument) return reply.code(503).send({ error: "DOCUMENTS_UNAVAILABLE" });
+    const user = await getAuthenticatedUser(request);
+    if (!user) return reply.code(401).send({ error: "UNAUTHENTICATED" });
+    const { workspaceId, documentId } = request.params as { workspaceId: string; documentId: string };
+    const membership = await database.workspaceMember.findUnique({
+      where: { workspaceId_userId: { workspaceId, userId: user.id } }
+    });
+    if (!membership) return reply.code(404).send({ error: "WORKSPACE_NOT_FOUND" });
+    const document = await database.workspaceDocument.findFirst({
+      where: { id: documentId, workspaceId },
+      select: { id: true, title: true, type: true, content: true, version: true, createdById: true, createdAt: true, updatedAt: true }
+    });
+    if (!document) return reply.code(404).send({ error: "DOCUMENT_NOT_FOUND" });
+    return { document };
+  });
+
   app.post("/api/workspaces/:workspaceId/documents", async (request, reply) => {
     if (!database?.workspaceMember || !database.workspaceDocument) return reply.code(503).send({ error: "DOCUMENTS_UNAVAILABLE" });
     const user = await getAuthenticatedUser(request);
