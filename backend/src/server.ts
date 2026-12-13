@@ -269,6 +269,19 @@ export async function buildApp(options: BuildAppOptions = {}) {
     return { members: workspace.members, canManage: workspace.ownerId === user.id };
   });
 
+  app.delete("/api/workspaces/:workspaceId/members/:memberId", async (request, reply) => {
+    if (!database?.workspace || !database.workspaceMember) return reply.code(503).send({ error: "WORKSPACE_UNAVAILABLE" });
+    const user = await getAuthenticatedUser(request);
+    if (!user) return reply.code(401).send({ error: "UNAUTHENTICATED" });
+    const { workspaceId, memberId } = request.params as { workspaceId: string; memberId: string };
+    const workspace = await database.workspace.findFirst({ where: { id: workspaceId, ownerId: user.id, archivedAt: null }, select: { id: true } });
+    if (!workspace) return reply.code(404).send({ error: "WORKSPACE_NOT_FOUND" });
+    const member = await database.workspaceMember.findFirst({ where: { id: memberId, workspaceId }, select: { id: true, role: true, userId: true } });
+    if (!member || member.role === "OWNER" || member.userId === user.id) return reply.code(404).send({ error: "MEMBER_NOT_FOUND" });
+    await database.workspaceMember.delete({ where: { id: member.id } });
+    return reply.code(204).send();
+  });
+
   app.get("/api/workspaces/:workspaceId/invitations", async (request, reply) => {
     if (!database?.workspace || !database.workspaceInvitation) return reply.code(503).send({ error: "INVITATIONS_UNAVAILABLE" });
     const user = await getAuthenticatedUser(request);
