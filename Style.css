@@ -1222,3 +1222,5 @@ footer {
   .day-tabs { gap: 4px; }
   .day-tab { font-size: 10px; }
 }
+
+.course-card[hidden] { display: none !important; }
