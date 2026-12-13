@@ -254,29 +254,61 @@
           </form>
         </section>
 
-        <section class="view" id="emploi">
-          <div class="section-heading">
+        <section class="view" id="emploi" aria-label="Emploi du temps hebdomadaire">
+          <div class="section-heading timetable-heading">
             <div>
-              <h2>Emploi du temps</h2>
-              <p>Exemple d'organisation hebdomadaire.</p>
+              <span class="eyebrow">ORGANISATION DES COURS</span>
+              <h2>Mon emploi du temps</h2>
+              <p>Consultez les cours prévus pour chaque jour.</p>
             </div>
-            <span class="demo-badge">DÉMONSTRATION</span>
+            <span class="demo-badge">EXEMPLE · NON OFFICIEL</span>
           </div>
-          <div class="table-card">
-            <div class="table-scroll">
-              <table>
-                <thead><tr><th>Jour</th><th>Horaire</th><th>Cours</th><th>Salle</th></tr></thead>
-                <tbody>
-                  <tr><td>Lundi</td><td>08h00–10h00</td><td>Management</td><td>A1</td></tr>
-                  <tr><td>Lundi</td><td>10h30–12h30</td><td>Informatique</td><td>B2</td></tr>
-                  <tr><td>Mardi</td><td>08h00–10h00</td><td>Communication</td><td>A2</td></tr>
-                  <tr><td>Mercredi</td><td>13h00–15h00</td><td>Comptabilité</td><td>B1</td></tr>
-                  <tr><td>Jeudi</td><td>08h00–10h00</td><td>Anglais</td><td>A3</td></tr>
-                  <tr><td>Vendredi</td><td>10h00–12h00</td><td>Travaux dirigés</td><td>B2</td></tr>
-                </tbody>
-              </table>
+
+          <div class="timetable-toolbar">
+            <button class="day-step" id="previous-day" type="button" aria-label="Jour précédent">‹</button>
+            <div class="selected-day">
+              <small>JOUR SÉLECTIONNÉ</small>
+              <strong id="selected-day-label">Lundi</strong>
             </div>
+            <button class="day-step" id="next-day" type="button" aria-label="Jour suivant">›</button>
           </div>
+
+          <div class="day-tabs" role="group" aria-label="Choisir un jour">
+            <button type="button" class="day-tab active" data-day="0" aria-pressed="true">Lun</button>
+            <button type="button" class="day-tab" data-day="1" aria-pressed="false">Mar</button>
+            <button type="button" class="day-tab" data-day="2" aria-pressed="false">Mer</button>
+            <button type="button" class="day-tab" data-day="3" aria-pressed="false">Jeu</button>
+            <button type="button" class="day-tab" data-day="4" aria-pressed="false">Ven</button>
+            <button type="button" class="day-tab" data-day="5" aria-pressed="false">Sam</button>
+          </div>
+
+          <div class="timetable-list" id="timetable-list" aria-live="polite">
+            <article class="course-card" data-day="0">
+              <div class="course-time"><strong>08h00</strong><span>10h00</span></div>
+              <div class="course-details"><span class="course-type">COURS</span><h3>Management</h3><p>Salle A1</p></div>
+            </article>
+            <article class="course-card" data-day="0">
+              <div class="course-time"><strong>10h30</strong><span>12h30</span></div>
+              <div class="course-details"><span class="course-type">COURS</span><h3>Informatique</h3><p>Salle B2</p></div>
+            </article>
+            <article class="course-card" data-day="1">
+              <div class="course-time"><strong>08h00</strong><span>10h00</span></div>
+              <div class="course-details"><span class="course-type">COURS</span><h3>Communication</h3><p>Salle A2</p></div>
+            </article>
+            <article class="course-card" data-day="2">
+              <div class="course-time"><strong>13h00</strong><span>15h00</span></div>
+              <div class="course-details"><span class="course-type">COURS</span><h3>Comptabilité</h3><p>Salle B1</p></div>
+            </article>
+            <article class="course-card" data-day="3">
+              <div class="course-time"><strong>08h00</strong><span>10h00</span></div>
+              <div class="course-details"><span class="course-type">COURS</span><h3>Anglais</h3><p>Salle A3</p></div>
+            </article>
+            <article class="course-card" data-day="4">
+              <div class="course-time"><strong>10h00</strong><span>12h00</span></div>
+              <div class="course-details"><span class="course-type">TRAVAUX DIRIGÉS</span><h3>Travaux dirigés</h3><p>Salle B2</p></div>
+            </article>
+          </div>
+          <p class="timetable-disclaimer">Ces cours et horaires sont fournis à titre d’illustration. Ils ne constituent pas le planning officiel de l’établissement.</p>
         </section>
 
         <section class="view" id="annonces">
