@@ -109,7 +109,7 @@ async function apiRequest(path, options = {}) {
   }
   if (response.status === 204) return null;
   const payload = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(payload.message || "Une erreur est survenue pendant la requête.");
+  if (!response.ok) throw new Error((payload.message || payload.error || "Une erreur est survenue pendant la requête.") + " (HTTP " + response.status + ").");
   return payload;
 }
 
