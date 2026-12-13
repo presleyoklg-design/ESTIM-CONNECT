@@ -40,3 +40,11 @@
 .admission-status-steps span.current{background:#e9f4ea;color:var(--green);outline:1px solid #cfe4d1}
 .admission-footer-link{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:5px 2px 18px;color:var(--muted);font-size:11px}
 @media(max-width:700px){.admission-callout{align-items:flex-start;flex-direction:column}.admission-stat-grid{grid-template-columns:1fr 1fr}.admission-stat-grid article:last-child{grid-column:1/-1}.admission-checklist{grid-template-columns:1fr}.admission-conditions-grid{grid-template-columns:1fr}.admission-status-steps{grid-template-columns:1fr 1fr}.admission-status-steps span:last-child{grid-column:1/-1}.admission-section{padding:15px}.admission-footer-link{align-items:flex-start;flex-direction:column}}
+
+/* Netteté des icônes et contrôles dans les modules académiques */
+.module-tile-icon,.module-list-icon{isolation:isolate}
+.module-tile-icon svg,.module-list-icon svg{display:block;width:22px;height:22px;overflow:visible;shape-rendering:geometricPrecision;vector-effect:non-scaling-stroke}
+.module-arrow{font-size:17px;line-height:1}
+.module-quick-access button,.module-role-banner select,.module-search{text-rendering:optimizeLegibility}
+.module-tile:focus-visible,.academic-overview-links button:focus-visible{outline:2px solid rgba(18,126,42,.72);outline-offset:3px}
+@media(min-resolution:1.5dppx){.module-tile-icon svg,.module-list-icon svg{stroke-width:1.8}}
