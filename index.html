@@ -311,25 +311,48 @@
           <p class="timetable-disclaimer">Ces cours et horaires sont fournis à titre d’illustration. Ils ne constituent pas le planning officiel de l’établissement.</p>
         </section>
 
-        <section class="view" id="annonces">
-          <div class="section-heading">
-            <div>
-              <h2>Annonces et actualités</h2>
-              <p>Informations destinées aux étudiants.</p>
+        <section class="view" id="annonces" aria-label="Annonces et actualités">
+          <div class="announcements-intro">
+            <span class="eyebrow">VIE DE L'ÉTABLISSEMENT</span>
+            <h2>Annonces et actualités</h2>
+            <p>Retrouvez les informations communiquées aux étudiants.</p>
+          </div>
+
+          <div class="announcements-tools">
+            <label class="announcement-search">
+              <span aria-hidden="true">⌕</span>
+              <input id="announcement-search" type="search" placeholder="Rechercher une annonce…" aria-label="Rechercher une annonce">
+            </label>
+            <div class="announcement-filters" role="group" aria-label="Filtrer les annonces">
+              <button type="button" class="announcement-filter active" data-filter="all" aria-pressed="true">Toutes</button>
+              <button type="button" class="announcement-filter" data-filter="information" aria-pressed="false">Informations</button>
+              <button type="button" class="announcement-filter" data-filter="upcoming" aria-pressed="false">À venir</button>
             </div>
           </div>
-          <article class="announcement">
-            <span class="announcement-tag">INFORMATION</span>
-            <h3>Bienvenue sur ESTIM CONNECT</h3>
-            <p>Un espace numérique conçu pour faciliter l'accès aux informations académiques.</p>
-            <small>Annonce de démonstration</small>
-          </article>
-          <article class="announcement">
-            <span class="announcement-tag gold-tag">À VENIR</span>
-            <h3>Les actualités de votre établissement</h3>
-            <p>Les annonces officielles pourront être publiées ici après validation de la plateforme.</p>
-            <small>Annonce de démonstration</small>
-          </article>
+
+          <p class="announcement-count" id="announcement-count" aria-live="polite">2 annonces affichées</p>
+          <div class="announcement-list" id="announcement-list">
+            <article class="announcement" data-category="information">
+              <div class="announcement-topline">
+                <span class="announcement-tag">INFORMATION</span>
+                <span class="announcement-status">Démonstration</span>
+              </div>
+              <h3>Bienvenue sur ESTIM CONNECT</h3>
+              <p>Un espace numérique conçu pour faciliter l'accès aux informations académiques.</p>
+              <div class="announcement-meta"><span aria-hidden="true">ⓘ</span><small>Contenu de démonstration</small></div>
+            </article>
+            <article class="announcement" data-category="upcoming">
+              <div class="announcement-topline">
+                <span class="announcement-tag gold-tag">À VENIR</span>
+                <span class="announcement-status">Démonstration</span>
+              </div>
+              <h3>Les actualités de votre établissement</h3>
+              <p>Les annonces officielles pourront être publiées ici après validation de la plateforme.</p>
+              <div class="announcement-meta"><span aria-hidden="true">◷</span><small>Contenu de démonstration</small></div>
+            </article>
+          </div>
+          <p class="announcement-empty" id="announcement-empty" hidden>Aucune annonce ne correspond à votre recherche.</p>
+          <p class="announcement-disclaimer">Les éléments présentés ici sont des exemples. Les annonces officielles seront publiées après validation par l'établissement.</p>
         </section>
 
         <section class="view" id="documents">
