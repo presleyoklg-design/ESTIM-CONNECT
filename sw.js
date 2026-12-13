@@ -1,11 +1,13 @@
-const CACHE_NAME = "estim-connect-shell-v1";
+const CACHE_NAME = "estim-connect-shell-v2";
 const APP_SHELL = [
   "./",
   "./index.html",
   "./Style.css",
   "./script.js",
   "./manifest.webmanifest",
-  "./assets/estim-icon.svg"
+  "./assets/estim-icon.svg",
+  "./assets/icon-192.png",
+  "./assets/icon-512.png"
 ];
 
 self.addEventListener("install", (event) => {
