@@ -1607,3 +1607,36 @@ body {
     background-color: rgba(255, 255, 255, .88);
   }
 }
+
+
+/* Système d'icônes SVG — cohérence visuelle et accessibilité */
+.ui-icon {
+  display: inline-block;
+  width: 19px;
+  height: 19px;
+  flex: 0 0 auto;
+  vertical-align: middle;
+  stroke: currentColor;
+}
+.nav-btn {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+}
+.nav-btn .ui-icon { width: 19px; height: 19px; opacity: .88; }
+.nav-btn.active .ui-icon { opacity: 1; }
+.stat-icon .ui-icon { width: 21px; height: 21px; }
+.notification .ui-icon { width: 19px; height: 19px; }
+.notice-icon .ui-icon { width: 17px; height: 17px; }
+.profile-detail-icon .ui-icon { width: 17px; height: 17px; }
+.mobile-nav .nav-btn {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+}
+.mobile-nav .nav-btn .ui-icon { width: 20px; height: 20px; }
+.nav-btn, .notification, .stat-card, .profile-detail-icon {
+  -webkit-tap-highlight-color: transparent;
+}
