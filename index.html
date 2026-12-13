@@ -454,6 +454,17 @@
               <label class="workspace-field-label" for="workspace-document-picker">Document enregistré dans cet espace</label>
               <select id="workspace-document-picker" class="workspace-title-input" aria-label="Choisir un document"><option value="">Nouveau document</option></select>
               <p id="workspace-cloud-status" class="workspace-status" role="status" aria-live="polite">Connectez-vous pour synchroniser vos travaux entre vos appareils.</p>
+              <section class="workspace-members-panel" aria-label="Membres et invitations">
+                <div class="workspace-members-heading"><div><strong>Membres de l’espace</strong><p>Invitez les étudiants qui possèdent déjà un compte ESTIM CONNECT.</p></div><button type="button" class="workspace-action" id="workspace-members-refresh">Actualiser les membres</button></div>
+                <form id="workspace-invite-form" class="workspace-invite-form">
+                  <input id="workspace-invite-email" type="email" required maxlength="254" placeholder="Adresse e-mail du membre" aria-label="Adresse e-mail du membre à inviter">
+                  <select id="workspace-invite-role" aria-label="Droit du membre"><option value="EDITOR">Peut modifier</option><option value="COMMENTER">Peut commenter</option><option value="VIEWER">Lecture seule</option></select>
+                  <button type="submit" class="workspace-action">Créer une invitation</button>
+                </form>
+                <p id="workspace-invite-status" class="workspace-status" role="status" aria-live="polite">Seul le propriétaire de l’espace peut inviter des membres.</p>
+                <div id="workspace-members-list" class="workspace-members-list"><p class="workspace-empty">Sélectionnez un espace pour afficher ses membres.</p></div>
+                <div id="workspace-invitations-list" class="workspace-invitations-list"></div>
+              </section>
             </div>
           </div>
           <div class="workspace-toolbar" role="tablist" aria-label="Outils de travail">
@@ -495,7 +506,7 @@
               <div class="workspace-memory-actions"><button class="workspace-action" data-workspace-save="memoire">Enregistrer le brouillon</button><span class="workspace-status" id="workspace-memory-status" aria-live="polite">Modèle indicatif à faire valider par votre encadreur.</span></div>
             </section>
           </div>
-          <div class="workspace-collab-note"><strong>Enregistrement partagé activé pour les espaces et documents.</strong><p>Les membres autorisés peuvent retrouver les documents enregistrés sur le serveur. Les invitations, commentaires partagés et mises à jour en temps réel restent à développer : les modifications des autres membres ne s’affichent pas instantanément.</p></div>
+          <div class="workspace-collab-note"><strong>Enregistrement partagé activé pour les espaces et documents.</strong><p>Les membres autorisés peuvent retrouver les documents enregistrés sur le serveur. Les invitations par lien sécurisé et la gestion des membres sont disponibles. Les commentaires partagés et les mises à jour en temps réel restent à développer : actualisez l’espace pour voir les changements des autres membres.</p></div>
         </section>
 
         <section class="view" id="profil" aria-label="Profil étudiant">
