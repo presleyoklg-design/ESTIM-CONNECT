@@ -20,7 +20,7 @@ const envSchema = z.object({
 const env = envSchema.parse(process.env);
 
 type DatabaseClient = Pick<PrismaClient, "$queryRawUnsafe" | "$disconnect"> &
-  Partial<Pick<PrismaClient, "user" | "session" | "workspace" | "workspaceMember" | "workspaceDocument" | "workspaceRevision">>;
+  Partial<Pick<PrismaClient, "user" | "session" | "workspace" | "workspaceMember" | "workspaceInvitation" | "workspaceDocument" | "workspaceRevision">>;
 type BuildAppOptions = { database?: DatabaseClient | null };
 
 const SESSION_DURATION_MS = 12 * 60 * 60 * 1000;
@@ -254,6 +254,92 @@ export async function buildApp(options: BuildAppOptions = {}) {
     });
     if (!workspace) return reply.code(404).send({ error: "WORKSPACE_NOT_FOUND" });
     return { workspace };
+  });
+
+  app.get("/api/workspaces/:workspaceId/members", async (request, reply) => {
+    if (!database?.workspace) return reply.code(503).send({ error: "WORKSPACE_UNAVAILABLE" });
+    const user = await getAuthenticatedUser(request);
+    if (!user) return reply.code(401).send({ error: "UNAUTHENTICATED" });
+    const { workspaceId } = request.params as { workspaceId: string };
+    const workspace = await database.workspace.findFirst({
+      where: { id: workspaceId, archivedAt: null, OR: [{ ownerId: user.id }, { members: { some: { userId: user.id } } }] },
+      select: { id: true, ownerId: true, members: { select: { id: true, userId: true, role: true, joinedAt: true, user: { select: { firstName: true, lastName: true, email: true } } } } }
+    });
+    if (!workspace) return reply.code(404).send({ error: "WORKSPACE_NOT_FOUND" });
+    return { members: workspace.members, canManage: workspace.ownerId === user.id };
+  });
+
+  app.get("/api/workspaces/:workspaceId/invitations", async (request, reply) => {
+    if (!database?.workspace || !database.workspaceInvitation) return reply.code(503).send({ error: "INVITATIONS_UNAVAILABLE" });
+    const user = await getAuthenticatedUser(request);
+    if (!user) return reply.code(401).send({ error: "UNAUTHENTICATED" });
+    const { workspaceId } = request.params as { workspaceId: string };
+    const workspace = await database.workspace.findFirst({ where: { id: workspaceId, ownerId: user.id, archivedAt: null }, select: { id: true } });
+    if (!workspace) return reply.code(404).send({ error: "WORKSPACE_NOT_FOUND" });
+    const invitations = await database.workspaceInvitation.findMany({
+      where: { workspaceId, status: "PENDING", expiresAt: { gt: new Date() } },
+      select: { id: true, email: true, role: true, status: true, expiresAt: true, createdAt: true }
+    });
+    return { invitations };
+  });
+
+  app.post("/api/workspaces/:workspaceId/invitations", async (request, reply) => {
+    if (!database?.workspace || !database.workspaceInvitation || !database.user) return reply.code(503).send({ error: "INVITATIONS_UNAVAILABLE" });
+    const user = await getAuthenticatedUser(request);
+    if (!user) return reply.code(401).send({ error: "UNAUTHENTICATED" });
+    const { workspaceId } = request.params as { workspaceId: string };
+    const workspace = await database.workspace.findFirst({ where: { id: workspaceId, ownerId: user.id, archivedAt: null }, select: { id: true } });
+    if (!workspace) return reply.code(404).send({ error: "WORKSPACE_NOT_FOUND" });
+    const input = z.object({ email: z.string().trim().email().max(254), role: z.enum(["EDITOR", "COMMENTER", "VIEWER"]).default("EDITOR") }).safeParse(request.body);
+    if (!input.success) return reply.code(400).send({ error: "INVALID_REQUEST" });
+    const email = input.data.email.toLowerCase();
+    if (email === user.email.toLowerCase()) return reply.code(400).send({ error: "CANNOT_INVITE_SELF" });
+    const recipient = await database.user.findFirst({ where: { email } });
+    if (!recipient || recipient.status !== "ACTIVE") return reply.code(404).send({ error: "RECIPIENT_NOT_AVAILABLE", message: "Aucun compte actif ne correspond à cette adresse e-mail." });
+    const existingMember = await database.workspaceMember?.findUnique({ where: { workspaceId_userId: { workspaceId, userId: recipient.id } } });
+    if (existingMember) return reply.code(409).send({ error: "ALREADY_MEMBER" });
+    const pending = await database.workspaceInvitation.findFirst({ where: { workspaceId, email, status: "PENDING", expiresAt: { gt: new Date() } } });
+    if (pending) return reply.code(409).send({ error: "INVITATION_ALREADY_PENDING" });
+    const token = randomBytes(32).toString("base64url");
+    const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+    const invitation = await database.workspaceInvitation.create({
+      data: { workspaceId, senderId: user.id, recipientId: recipient.id, email, tokenHash: digestToken(token), role: input.data.role, expiresAt },
+      select: { id: true, email: true, role: true, expiresAt: true }
+    });
+    return reply.code(201).send({ invitation, token });
+  });
+
+  app.delete("/api/workspaces/:workspaceId/invitations/:invitationId", async (request, reply) => {
+    if (!database?.workspace || !database.workspaceInvitation) return reply.code(503).send({ error: "INVITATIONS_UNAVAILABLE" });
+    const user = await getAuthenticatedUser(request);
+    if (!user) return reply.code(401).send({ error: "UNAUTHENTICATED" });
+    const { workspaceId, invitationId } = request.params as { workspaceId: string; invitationId: string };
+    const workspace = await database.workspace.findFirst({ where: { id: workspaceId, ownerId: user.id, archivedAt: null }, select: { id: true } });
+    if (!workspace) return reply.code(404).send({ error: "WORKSPACE_NOT_FOUND" });
+    const changed = await database.workspaceInvitation.updateMany({ where: { id: invitationId, workspaceId, status: "PENDING" }, data: { status: "REVOKED" } });
+    if (!changed.count) return reply.code(404).send({ error: "INVITATION_NOT_FOUND" });
+    return reply.code(204).send();
+  });
+
+  app.post("/api/workspace-invitations/accept", async (request, reply) => {
+    if (!database?.workspaceInvitation || !database.workspaceMember) return reply.code(503).send({ error: "INVITATIONS_UNAVAILABLE" });
+    const user = await getAuthenticatedUser(request);
+    if (!user) return reply.code(401).send({ error: "UNAUTHENTICATED" });
+    const input = z.object({ token: z.string().min(40).max(100) }).safeParse(request.body);
+    if (!input.success) return reply.code(400).send({ error: "INVALID_REQUEST" });
+    const invitation = await database.workspaceInvitation.findUnique({ where: { tokenHash: digestToken(input.data.token) } });
+    if (!invitation || invitation.status !== "PENDING") return reply.code(404).send({ error: "INVITATION_NOT_FOUND" });
+    if (invitation.expiresAt <= new Date()) {
+      await database.workspaceInvitation.update({ where: { id: invitation.id }, data: { status: "EXPIRED" } });
+      return reply.code(410).send({ error: "INVITATION_EXPIRED" });
+    }
+    if (invitation.email.toLowerCase() !== user.email.toLowerCase() || (invitation.recipientId && invitation.recipientId !== user.id)) {
+      return reply.code(403).send({ error: "INVITATION_EMAIL_MISMATCH", message: "Connectez-vous avec l'adresse e-mail qui a reçu l'invitation." });
+    }
+    const existing = await database.workspaceMember.findUnique({ where: { workspaceId_userId: { workspaceId: invitation.workspaceId, userId: user.id } } });
+    if (!existing) await database.workspaceMember.create({ data: { workspaceId: invitation.workspaceId, userId: user.id, role: invitation.role } });
+    await database.workspaceInvitation.update({ where: { id: invitation.id }, data: { status: "ACCEPTED", acceptedAt: new Date(), recipientId: user.id } });
+    return { accepted: true, workspaceId: invitation.workspaceId, role: invitation.role };
   });
 
   app.get("/api/workspaces/:workspaceId/documents/:documentId", async (request, reply) => {
