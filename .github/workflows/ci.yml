@@ -24,7 +24,7 @@ jobs:
         run: node scripts/validate-pwa.mjs
 
   backend:
-    name: Compilation et schéma API
+    name: Compilation, schéma et tests API
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -44,3 +44,5 @@ jobs:
           DATABASE_URL: postgresql://ci:ci@localhost:5432/estim_connect
       - name: Compiler TypeScript
         run: npm run build
+      - name: Exécuter les tests API
+        run: npm test
