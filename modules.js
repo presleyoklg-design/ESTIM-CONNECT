@@ -22,9 +22,9 @@ const titles={accueil:"Tableau de bord",emploi:"Emploi du temps",annonces:"Annon
 defs.forEach(d=>titles[d[0]]=d[1]);
 const roles={etudiant:"Étudiant",enseignant:"Enseignant",administration:"Administration",candidat:"Candidat",alumni:"Ancien étudiant"};
 const rolePicker='<label class="role-picker">Espace de démonstration<select class="demo-role"><option value="etudiant">Étudiant</option><option value="enseignant">Enseignant</option><option value="administration">Administration</option><option value="candidat">Candidat</option><option value="alumni">Ancien étudiant</option></select></label>';
-defs.slice(0,6).forEach(d=>{const b=document.createElement("button");b.className="nav-btn module-nav-btn";b.dataset.view=d[0];b.innerHTML=icon(d[3])+" <span>"+d[1]+"</span>";side.appendChild(b);});
+defs.forEach(d=>{const b=document.createElement("button");b.className="nav-btn module-nav-btn";b.dataset.view=d[0];b.innerHTML=icon(d[3])+" <span>"+d[1]+"</span>";side.appendChild(b);});
 const mobileBtn=document.createElement("button");mobileBtn.className="nav-btn";mobileBtn.dataset.view="resultats";mobileBtn.innerHTML=icon("grades")+"<small>Résultats</small>";mobile.appendChild(mobileBtn);
-const cards=defs.slice(0,6).map(d=>'<button class="module-tile" data-view="'+d[0]+'"><span class="module-tile-icon">'+icon(d[3])+'</span><strong>'+d[1]+'</strong><small>'+d[2]+'</small><span class="module-arrow">→</span></button>').join("");
+const cards=defs.map(d=>'<button class="module-tile" data-view="'+d[0]+'"><span class="module-tile-icon">'+icon(d[3])+'</span><strong>'+d[1]+'</strong><small>'+d[2]+'</small><span class="module-arrow">→</span></button>').join("");
 const quick=document.createElement("section");quick.className="module-quick-access";quick.innerHTML='<div class="section-heading"><div><h2>Services académiques</h2><p>Accédez aux autres rubriques de votre espace.</p></div></div><div class="module-card-grid">'+cards+'</div>';
 const dashboard=document.getElementById("accueil"), stats=dashboard&&dashboard.querySelector(".stats-grid");if(stats)stats.insertAdjacentElement("afterend",quick);
 const table=(headers,rows)=>'<div class="module-table-wrap"><table class="module-table"><thead><tr>'+headers.map(h=>"<th>"+h+"</th>").join("")+'</tr></thead><tbody>'+rows.map(r=>"<tr>"+r.map(c=>"<td>"+c+"</td>").join("")+"</tr>").join("")+"</tbody></table></div>";
@@ -47,11 +47,11 @@ parametres:'<div class="module-heading"><span class="eyebrow">COMPTE ET PRÉFÉR
 defs.forEach(d=>{const sec=document.createElement("section");sec.className="view module-view";sec.id=d[0];sec.setAttribute("aria-label",d[1]);sec.innerHTML=pages[d[0]];content.appendChild(sec);});
 const originalNavigate=window.navigate;
 window.navigate=function(id,options){if(!titles[id])return originalNavigate.call(this,id,options);document.querySelectorAll(".view").forEach(v=>v.classList.toggle("active",v.id===id));document.querySelectorAll("[data-view]").forEach(b=>{const a=b.dataset.view===id;b.classList.toggle("active",a);if(a)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");});const h=document.getElementById("page-title");if(h)h.textContent=titles[id];if(!options||options.updateHistory!==false)history.pushState({view:id},"","#"+id);window.scrollTo({top:0,behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});};
-window.addEventListener("popstate",()=>{const id=location.hash.slice(1);window.navigate(titles[id]?id:"accueil",{updateHistory:false});});
-document.addEventListener("click",e=>{const b=e.target.closest("[data-view]");if(b&&titles[b.dataset.view]){e.preventDefault();window.navigate(b.dataset.view);}});
+
+document.addEventListener("click",e=>{const b=e.target.closest("[data-view]");if(b&&titles[b.dataset.view]&&(b.classList.contains("module-nav-btn")||b.classList.contains("module-tile")||b===mobileBtn)){e.preventDefault();window.navigate(b.dataset.view);}});
 document.addEventListener("input",e=>{if(e.target.id==="course-filter"){const q=e.target.value.toLocaleLowerCase("fr");document.querySelectorAll("#course-list .module-list-item").forEach(x=>x.hidden=!x.textContent.toLocaleLowerCase("fr").includes(q));}});
 function setRole(role){document.querySelectorAll(".demo-role").forEach(s=>s.value=role);document.querySelectorAll(".module-nav-btn").forEach(b=>{const d=defs.find(x=>x[0]===b.dataset.view);b.hidden=!!d&&!d[4].includes(role);});document.querySelectorAll(".module-quick-access [data-view]").forEach(b=>{const d=defs.find(x=>x[0]===b.dataset.view);b.hidden=!!d&&!d[4].includes(role);});sessionStorage.setItem("estim-demo-role",role);}
-document.addEventListener("change",e=>{if(e.target.matches(".demo-role"))setRole(e.target.value);});
+document.addEventListener("change",e=>{if(e.target.matches(".demo-role"))setRole(e.target.value);});\ndocument.getElementById("register-form")?.addEventListener("submit",e=>{const r=new FormData(e.currentTarget).get("role");if(roles[r])setRole(r);});
 const roleBanner=document.createElement("div");roleBanner.className="module-role-banner";roleBanner.innerHTML='<div><strong>Espaces ESTIM CONNECT</strong><p>Choisissez un type d’espace pour découvrir son organisation.</p></div>'+rolePicker;dashboard?.querySelector(".welcome")?.insertAdjacentElement("afterend",roleBanner);
-setRole(sessionStorage.getItem("estim-demo-role")||"etudiant");
+setRole(sessionStorage.getItem("estim-demo-role")||"etudiant");\nconst hash=location.hash.slice(1);if(titles[hash])window.navigate(hash,{updateHistory:false});
 })();
