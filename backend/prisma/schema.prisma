@@ -53,6 +53,7 @@ model User {
   workspaceDocumentsCreated WorkspaceDocument[] @relation("WorkspaceDocumentCreator")
   workspaceRevisions WorkspaceRevision[]
   workspaceComments WorkspaceComment[]
+  sessions Session[]
 
   @@index([role, status])
 }
