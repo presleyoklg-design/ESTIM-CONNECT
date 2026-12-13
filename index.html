@@ -355,28 +355,67 @@
           <p class="announcement-disclaimer">Les éléments présentés ici sont des exemples. Les annonces officielles seront publiées après validation par l'établissement.</p>
         </section>
 
-        <section class="view" id="documents">
-          <div class="section-heading">
-            <div>
-              <h2>Documents pédagogiques</h2>
-              <p>Un espace pour retrouver les ressources utiles.</p>
+        <section class="view" id="documents" aria-label="Bibliothèque de documents pédagogiques">
+          <div class="documents-intro">
+            <span class="eyebrow">RESSOURCES ACADÉMIQUES</span>
+            <h2>Bibliothèque pédagogique</h2>
+            <p>Un espace organisé pour retrouver les guides, supports et informations utiles à votre parcours.</p>
+          </div>
+
+          <div class="documents-tools">
+            <label class="document-search">
+              <span aria-hidden="true">⌕</span>
+              <input id="document-search" type="search" placeholder="Rechercher une ressource…" aria-label="Rechercher un document">
+            </label>
+            <div class="document-filters" role="group" aria-label="Filtrer les documents">
+              <button type="button" class="document-filter active" data-document-filter="all" aria-pressed="true">Tout</button>
+              <button type="button" class="document-filter" data-document-filter="guide" aria-pressed="false">Guides</button>
+              <button type="button" class="document-filter" data-document-filter="cours" aria-pressed="false">Cours</button>
+              <button type="button" class="document-filter" data-document-filter="calendrier" aria-pressed="false">Calendrier</button>
             </div>
           </div>
-          <div class="document-card">
-            <span class="document-icon">PDF</span>
-            <div><strong>Guide de l'étudiant</strong><small>Document de démonstration</small></div>
-            <span class="coming-soon">Bientôt</span>
+
+          <div class="documents-summary">
+            <strong>Ressources disponibles dans l'espace</strong>
+            <span id="document-count" aria-live="polite">3 ressources</span>
           </div>
-          <div class="document-card">
-            <span class="document-icon">DOC</span>
-            <div><strong>Supports de cours</strong><small>Ressources pédagogiques</small></div>
-            <span class="coming-soon">Bientôt</span>
+
+          <div class="document-library" id="document-library">
+            <article class="document-resource" data-document-category="guide">
+              <span class="document-file pdf-file" aria-hidden="true">PDF</span>
+              <div class="document-resource-body">
+                <span class="document-category">GUIDE PRATIQUE</span>
+                <h3>Guide de l'étudiant</h3>
+                <p>Repères et informations utiles pour découvrir la vie étudiante.</p>
+                <div class="document-resource-meta"><span>Format PDF</span><span>Document à publier</span></div>
+              </div>
+              <span class="document-status">En préparation</span>
+            </article>
+
+            <article class="document-resource" data-document-category="cours">
+              <span class="document-file doc-file" aria-hidden="true">DOC</span>
+              <div class="document-resource-body">
+                <span class="document-category">RESSOURCES DE COURS</span>
+                <h3>Supports de cours</h3>
+                <p>Les supports pédagogiques pourront être classés par filière et par niveau.</p>
+                <div class="document-resource-meta"><span>Format à confirmer</span><span>Documents à publier</span></div>
+              </div>
+              <span class="document-status">En préparation</span>
+            </article>
+
+            <article class="document-resource" data-document-category="calendrier">
+              <span class="document-file pdf-file" aria-hidden="true">PDF</span>
+              <div class="document-resource-body">
+                <span class="document-category">VIE ACADÉMIQUE</span>
+                <h3>Calendrier académique</h3>
+                <p>Dates importantes et périodes de l'année académique.</p>
+                <div class="document-resource-meta"><span>Format PDF</span><span>Document à publier</span></div>
+              </div>
+              <span class="document-status">En préparation</span>
+            </article>
           </div>
-          <div class="document-card">
-            <span class="document-icon">PDF</span>
-            <div><strong>Calendrier académique</strong><small>Planning de l'année</small></div>
-            <span class="coming-soon">Bientôt</span>
-          </div>
+          <p class="document-empty" id="document-empty" hidden>Aucune ressource ne correspond à votre recherche.</p>
+          <p class="documents-disclaimer">Les ressources affichées sont des rubriques de démonstration. Aucun fichier officiel n'est encore publié et aucun téléchargement n'est proposé à ce stade.</p>
         </section>
 
         <section class="view" id="profil">
