@@ -10,6 +10,7 @@
   <link rel="apple-touch-icon" href="./assets/1000449863(2).jpg">
   <title>ESTIM CONNECT</title>
   <link rel="stylesheet" href="Style.css">
+  <link rel="stylesheet" href="modules.css">
 </head>
 <body>
 
@@ -183,6 +184,9 @@
               <label>Adresse e-mail
                 <input type="email" name="email" autocomplete="email" placeholder="exemple@email.com" required>
               </label>
+              <label>Type de profil
+                <select name="role" required><option value="etudiant">Étudiant</option><option value="enseignant">Enseignant</option><option value="candidat">Candidat</option><option value="alumni">Ancien étudiant</option></select>
+              </label>
               <label>Numéro étudiant
                 <input type="text" name="matricule" placeholder="Votre matricule">
               </label>
@@ -242,8 +246,8 @@
           <form id="login-form" class="form-card narrow-card auth-card login-card">
             <img class="login-symbol" src="./assets/1000449863(2).jpg" alt="Logo ESTIM CONNECT">
             <span class="auth-card-kicker">ESTIM CONNECT</span><h3>Connexion à mon espace</h3>
-            <label>Adresse e-mail
-              <input type="email" name="email" autocomplete="email" placeholder="Votre adresse e-mail" required>
+            <label>Adresse e-mail ou matricule
+              <input type="text" name="email" autocomplete="username" placeholder="E-mail ou numéro matricule" required>
             </label>
             <label>Mot de passe
               <input type="password" name="password" autocomplete="current-password" placeholder="Votre mot de passe" required>
@@ -485,6 +489,7 @@
     }
   </script>
   <script src="script.js"></script>
+  <script src="modules.js"></script>
 </body>
               </html>
   
