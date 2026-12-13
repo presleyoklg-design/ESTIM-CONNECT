@@ -165,13 +165,13 @@
         
 
         <section class="view" id="inscription">
-          <div class="form-intro">
+          <div class="form-intro auth-intro">
             <span class="eyebrow">REJOINDRE LA PLATEFORME</span>
             <h2>Créer un compte étudiant</h2>
             <p>Renseignez les informations ci-dessous pour découvrir l'espace étudiant.</p>
           </div>
 
-          <form id="register-form" class="form-card">
+          <form id="register-form" class="form-card auth-card">
             <h3>Informations personnelles</h3>
             <div class="form-grid">
               <label>Nom
@@ -181,7 +181,7 @@
                 <input type="text" name="prenom" placeholder="Votre prénom" required>
               </label>
               <label>Adresse e-mail
-                <input type="email" name="email" placeholder="exemple@email.com" required>
+                <input type="email" name="email" autocomplete="email" placeholder="exemple@email.com" required>
               </label>
               <label>Numéro étudiant
                 <input type="text" name="matricule" placeholder="Votre matricule">
@@ -216,10 +216,10 @@
             <h3 class="form-subtitle">Sécurité du compte (démonstration)</h3>
             <div class="form-grid">
               <label>Mot de passe
-                <input type="password" name="password" minlength="8" placeholder="8 caractères minimum" required>
+                <input type="password" name="password" autocomplete="new-password" minlength="8" placeholder="8 caractères minimum" required>
               </label>
               <label>Confirmer le mot de passe
-                <input type="password" name="confirm" minlength="8" placeholder="Répéter le mot de passe" required>
+                <input type="password" name="confirm" autocomplete="new-password" minlength="8" placeholder="Répéter le mot de passe" required>
               </label>
             </div>
 
@@ -236,17 +236,17 @@
         <section class="view" id="connexion">
           <div class="form-intro">
             <span class="eyebrow">HEUREUX DE VOUS REVOIR</span>
-            <h2>Connexion à votre espace</h2>
-            <p>Accédez à votre tableau de bord étudiant.</p>
+            <h2>Heureux de vous revoir</h2>
+            <p>Connectez-vous à votre profil de démonstration pour retrouver votre espace étudiant.</p>
           </div>
-          <form id="login-form" class="form-card narrow-card">
+          <form id="login-form" class="form-card narrow-card auth-card login-card">
             <img class="login-symbol" src="./assets/estim-icon.svg" alt="Logo ESTIM CONNECT">
-            <h3>Se connecter</h3>
+            <span class="auth-card-kicker">ESTIM CONNECT</span><h3>Connexion à mon espace</h3>
             <label>Adresse e-mail
-              <input type="email" name="email" placeholder="Votre adresse e-mail" required>
+              <input type="email" name="email" autocomplete="email" placeholder="Votre adresse e-mail" required>
             </label>
             <label>Mot de passe
-              <input type="password" name="password" placeholder="Votre mot de passe" required>
+              <input type="password" name="password" autocomplete="current-password" placeholder="Votre mot de passe" required>
             </label>
             <button class="primary-btn full-btn" type="submit">Accéder à mon espace</button>
             <p class="form-footer">Pas encore de compte ? <button type="button" class="inline-link" data-view="inscription">Créer un compte</button></p>
