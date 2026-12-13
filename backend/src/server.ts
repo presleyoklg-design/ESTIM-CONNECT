@@ -369,7 +369,7 @@ export async function buildApp(options: BuildAppOptions = {}) {
       orderBy: { createdAt: "asc" },
       select: { id: true, body: true, resolvedAt: true, createdAt: true, updatedAt: true, author: { select: { id: true, firstName: true, lastName: true } } }
     });
-    return { comments, canComment: ["OWNER", "EDITOR", "COMMENTER"].includes(membership.role), canManage: membership.role === "OWNER" };
+    return { comments, currentUserId: user.id, canComment: ["OWNER", "EDITOR", "COMMENTER"].includes(membership.role), canManage: membership.role === "OWNER" };
   });
 
   app.post("/api/workspaces/:workspaceId/documents/:documentId/comments", async (request, reply) => {
