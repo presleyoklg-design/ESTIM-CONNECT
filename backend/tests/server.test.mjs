@@ -185,6 +185,52 @@ test("POST /api/workspaces refuse une requête sans session", async () => {
   }
 });
 
+test("POST /api/workspaces/:id/invitations exige une session authentifiée", async () => {
+  const database = {
+    session: { findUnique: async () => null, delete: async () => {} },
+    workspace: { findFirst: async () => { throw new Error("ne doit pas être appelé"); } },
+    workspaceInvitation: { create: async () => { throw new Error("ne doit pas être appelé"); } },
+    user: { findFirst: async () => null },
+    workspaceMember: { findUnique: async () => null },
+    $disconnect: async () => {}
+  };
+  const inviteApp = await buildApp({ database });
+  try {
+    const response = await inviteApp.inject({
+      method: "POST",
+      url: "/api/workspaces/workspace-1/invitations",
+      headers: { authorization: "Bearer " + "c".repeat(43) },
+      payload: { email: "membre@example.com", role: "EDITOR" }
+    });
+    assert.equal(response.statusCode, 401);
+    assert.equal(response.json().error, "UNAUTHENTICATED");
+  } finally {
+    await inviteApp.close();
+  }
+});
+
+test("POST /api/workspace-invitations/accept exige une session authentifiée", async () => {
+  const database = {
+    session: { findUnique: async () => null, delete: async () => {} },
+    workspaceInvitation: { findUnique: async () => { throw new Error("ne doit pas être appelé"); } },
+    workspaceMember: { findUnique: async () => null, create: async () => ({}) },
+    $disconnect: async () => {}
+  };
+  const inviteApp = await buildApp({ database });
+  try {
+    const response = await inviteApp.inject({
+      method: "POST",
+      url: "/api/workspace-invitations/accept",
+      headers: { authorization: "Bearer " + "d".repeat(43) },
+      payload: { token: "e".repeat(43) }
+    });
+    assert.equal(response.statusCode, 401);
+    assert.equal(response.json().error, "UNAUTHENTICATED");
+  } finally {
+    await inviteApp.close();
+  }
+});
+
 test("POST /api/workspaces crée un espace avec son propriétaire", async () => {
   const user = { id: "student-owner", status: "ACTIVE" };
   let createInput;
