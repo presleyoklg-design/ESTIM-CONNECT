@@ -151,6 +151,12 @@ function updateProfile() {
 
   document.getElementById("profile-avatar").textContent =
     student.prenom.charAt(0).toUpperCase();
+
+  const sessionState = document.getElementById("profile-session-state");
+  if (sessionState) {
+    sessionState.textContent = "Session de démonstration active";
+    sessionState.classList.add("is-active");
+  }
 }
 
 // Fermer la session de démonstration
@@ -163,6 +169,11 @@ document.getElementById("logout-btn").addEventListener("click", () => {
   document.getElementById("profile-niveau").textContent = "Non renseigné";
   document.getElementById("profile-matricule").textContent = "Non renseigné";
   document.getElementById("profile-avatar").textContent = "É";
+  const sessionState = document.getElementById("profile-session-state");
+  if (sessionState) {
+    sessionState.textContent = "Aucune session active";
+    sessionState.classList.remove("is-active");
+  }
 
   showToast("Session de démonstration fermée.");
   navigate("accueil");
