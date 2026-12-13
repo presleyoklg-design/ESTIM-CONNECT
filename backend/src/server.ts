@@ -97,13 +97,15 @@ export async function buildApp(options: BuildAppOptions = {}) {
       return reply.code(503).send({ error: "AUTH_UNAVAILABLE", message: "Le service de connexion n'est pas configuré." });
     }
     const credentials = z.object({
-      identifier: z.string().trim().min(1).max(254),
+      identifier: z.string().trim().min(1).max(254).optional(),
+      email: z.string().trim().email().max(254).optional(),
       password: z.string().min(1).max(256)
-    }).safeParse(request.body);
+    }).refine((data) => Boolean(data.identifier || data.email)).safeParse(request.body);
     if (!credentials.success) {
       return reply.code(400).send({ error: "INVALID_REQUEST", message: "Adresse e-mail, matricule ou mot de passe invalide." });
     }
-    const { identifier, password } = credentials.data;
+    const identifier = credentials.data.identifier ?? credentials.data.email!;
+    const { password } = credentials.data;
     const normalizedIdentifier = identifier.toLowerCase();
     const user = await database.user.findFirst({
       where: {
