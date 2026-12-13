@@ -1286,3 +1286,83 @@ footer {
   .announcement-filters { gap: 4px; }
   .announcement-filter { font-size: 9px; }
 }
+
+
+/* Bibliothèque pédagogique — recherche, catégories et cartes de ressources */
+.documents-intro { margin: 8px 0 22px; }
+.documents-intro h2 { margin-top: 7px; font-size: 25px; letter-spacing: -.4px; }
+.documents-intro p { max-width: 680px; margin-top: 8px; color: var(--muted); font-size: 12px; line-height: 1.7; }
+.documents-tools {
+  display: flex; align-items: center; justify-content: space-between; gap: 14px;
+  padding: 14px; background: #fff; border: 1px solid var(--border); border-radius: 14px;
+}
+.document-search {
+  min-width: 190px; flex: 1; display: flex; align-items: center; gap: 9px;
+  padding: 0 12px; border: 1px solid var(--border); border-radius: 10px;
+  background: #fbfdfb; color: var(--muted);
+}
+.document-search > span { font-size: 21px; }
+.document-search input {
+  width: 100%; min-width: 0; height: 40px; border: 0; outline: 0;
+  background: transparent; color: var(--ink); font: inherit; font-size: 12px;
+}
+.document-filters { display: flex; flex-wrap: wrap; gap: 6px; }
+.document-filter {
+  min-height: 36px; padding: 0 11px; border: 1px solid var(--border);
+  border-radius: 9px; background: #fff; color: #68766d; font-size: 10px; font-weight: 800;
+}
+.document-filter.active, .document-filter[aria-pressed="true"] {
+  border-color: var(--green); background: var(--green-light); color: var(--green);
+}
+.documents-summary {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  margin: 19px 2px 11px; color: var(--muted); font-size: 10px;
+}
+.documents-summary strong { color: var(--ink); font-size: 12px; }
+.documents-summary span { white-space: nowrap; }
+.document-library { display: grid; gap: 12px; }
+.document-resource {
+  display: flex; align-items: center; gap: 16px; padding: 18px;
+  background: #fff; border: 1px solid var(--border); border-radius: 14px;
+  box-shadow: 0 5px 18px rgba(20,60,30,.035);
+}
+.document-file {
+  flex: 0 0 48px; width: 48px; height: 54px; display: grid; place-items: center;
+  border-radius: 11px; background: #fff0ee; color: #b84b3e; font-size: 11px; font-weight: 900;
+}
+.document-file.doc-file { background: #edf3ff; color: #3864a8; }
+.document-resource-body { min-width: 0; flex: 1; }
+.document-category { color: var(--green); font-size: 8px; font-weight: 900; letter-spacing: 1px; }
+.document-resource h3 { margin: 5px 0 5px; font-size: 14px; }
+.document-resource p { color: var(--muted); font-size: 11px; line-height: 1.6; }
+.document-resource-meta { display: flex; flex-wrap: wrap; gap: 7px 14px; margin-top: 10px; color: #87938a; font-size: 9px; }
+.document-status {
+  flex: 0 0 auto; padding: 7px 9px; border-radius: 20px;
+  background: #fff7df; color: #947018; font-size: 9px; font-weight: 800;
+}
+.document-empty {
+  padding: 28px 16px; border: 1px dashed #cbd9ce; border-radius: 13px;
+  color: var(--muted); text-align: center; font-size: 12px; background: #fff;
+}
+.documents-disclaimer { margin-top: 15px; color: var(--muted); font-size: 10px; line-height: 1.7; }
+.document-resource[hidden] { display: none !important; }
+.document-filter:focus-visible, .document-search input:focus-visible {
+  outline: 3px solid rgba(18,126,42,.22); outline-offset: 2px;
+}
+@media (max-width: 650px) {
+  .documents-intro h2 { font-size: 22px; }
+  .documents-tools { align-items: stretch; flex-direction: column; padding: 11px; }
+  .document-search { flex: none; width: 100%; }
+  .document-filters { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); }
+  .document-filter { padding: 0 5px; font-size: 9px; }
+  .document-resource { align-items: flex-start; gap: 11px; padding: 14px; flex-wrap: wrap; }
+  .document-file { flex-basis: 42px; width: 42px; height: 48px; }
+  .document-resource-body { flex-basis: calc(100% - 55px); }
+  .document-status { margin-left: 53px; }
+  .documents-summary { align-items: flex-start; }
+}
+@media (max-width: 360px) {
+  .document-filters { gap: 4px; }
+  .document-filter { font-size: 8px; }
+  .documents-summary strong { font-size: 11px; }
+}
