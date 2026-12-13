@@ -1017,7 +1017,7 @@ footer {
   isolation: isolate;
   background:
     radial-gradient(circle at 88% 18%, rgba(248,206,58,.16), transparent 25%),
-    linear-gradient(118deg, #075b20 0%, #127e2a 58%, #19943b 100%);
+    linear-gradient(118deg, rgba(7,91,32,.78) 0%, rgba(18,126,42,.78) 58%, rgba(25,148,59,.78) 100%);
 }
 
 .dashboard-view .welcome::after {
