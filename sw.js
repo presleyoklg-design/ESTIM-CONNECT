@@ -1,4 +1,4 @@
-const CACHE_NAME = "estim-connect-shell-v22";
+const CACHE_NAME = "estim-connect-shell-v23";
 const APP_SHELL = [
   "./",
   "./index.html",
