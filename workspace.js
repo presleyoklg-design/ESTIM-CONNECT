@@ -344,6 +344,25 @@ async function loadWorkspaceMembers() {
         const role = document.createElement("small");
         role.textContent = ({ OWNER: "Propriétaire", EDITOR: "Modification", COMMENTER: "Commentaire (fonction à venir)", VIEWER: "Lecture seule" })[member.role] || member.role;
         item.append(name, email, role);
+        if (result.canManage && member.role !== "OWNER") {
+          const remove = document.createElement("button");
+          remove.type = "button";
+          remove.className = "workspace-action workspace-action-secondary";
+          remove.textContent = "Retirer";
+          remove.addEventListener("click", async () => {
+            if (!confirm("Retirer ce membre de l’espace ?")) return;
+            remove.disabled = true;
+            try {
+              await apiRequest("/api/workspaces/" + encodeURIComponent(activeWorkspaceId) + "/members/" + encodeURIComponent(member.id), { method: "DELETE" });
+              status("Membre retiré de l’espace.", $("workspace-invite-status"));
+              await loadWorkspaceMembers();
+            } catch (error) {
+              status(error instanceof Error ? error.message : "Impossible de retirer ce membre.", $("workspace-invite-status"));
+              remove.disabled = false;
+            }
+          });
+          item.appendChild(remove);
+        }
         list.appendChild(item);
       });
       if (!result.members?.length) list.innerHTML = '<p class="workspace-empty">Aucun membre enregistré.</p>';
