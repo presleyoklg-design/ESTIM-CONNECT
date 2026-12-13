@@ -436,7 +436,7 @@
             <span class="eyebrow">BUREAU NUMÉRIQUE UNIVERSITAIRE</span>
             <h2>ESTIM Workspace</h2>
             <p>Un espace pour rédiger, organiser les données, préparer les présentations et construire vos idées ensemble.</p>
-            <span class="workspace-demo-label">Version de démonstration · Brouillons enregistrés sur cet appareil</span>
+            <span class="workspace-demo-label">Espaces et documents enregistrés sur le serveur · Connexion requise</span>
           </div>
           <div class="workspace-cloud-panel" aria-label="Espaces de travail partagés">
             <div class="workspace-cloud-heading">
@@ -477,15 +477,15 @@
               <p class="workspace-status" id="workspace-sheets-status" aria-live="polite">Saisie locale de démonstration.</p>
             </section>
             <section class="workspace-tool" data-workspace-panel="slides" hidden>
-              <div class="workspace-tool-head"><div><span class="eyebrow">PRÉSENTATION</span><h3>Mes diapositives</h3><p>Préparez le plan de votre exposé.</p></div><button class="workspace-action" id="workspace-add-slide">Ajouter une diapositive</button></div>
+              <div class="workspace-tool-head"><div><span class="eyebrow">PRÉSENTATION</span><h3>Mes diapositives</h3><p>Préparez le plan de votre exposé.</p></div><div><button class="workspace-action" id="workspace-add-slide">Ajouter une diapositive</button> <button class="workspace-action" data-workspace-save="slides">Enregistrer</button></div></div>
               <div id="workspace-slides-list" class="workspace-slides-list"><article class="workspace-slide"><span>DIAPOSITIVE 1</span><input aria-label="Titre de la diapositive 1" placeholder="Titre de votre présentation"><textarea aria-label="Contenu de la diapositive 1" placeholder="Points essentiels à présenter…"></textarea></article></div>
               <p class="workspace-status" id="workspace-slides-status" aria-live="polite">Plan de présentation local.</p>
             </section>
             <section class="workspace-tool" data-workspace-panel="board" hidden>
-              <div class="workspace-tool-head"><div><span class="eyebrow">IDÉATION</span><h3>Tableau d'idées</h3><p>Ajoutez des idées pour structurer votre réflexion.</p></div></div>
+              <div class="workspace-tool-head"><div><span class="eyebrow">IDÉATION</span><h3>Tableau d'idées</h3><p>Ajoutez des idées pour structurer votre réflexion.</p></div><button class="workspace-action" data-workspace-save="board">Enregistrer</button></div>
               <form id="workspace-note-form" class="workspace-note-form"><input id="workspace-note-input" maxlength="240" required placeholder="Écrivez une idée ou une question…"><button class="workspace-action" type="submit">Ajouter une idée</button></form>
               <div id="workspace-notes" class="workspace-notes" aria-live="polite"><p class="workspace-empty">Votre tableau est vide. Ajoutez votre première idée.</p></div>
-              <p class="workspace-status">Ce tableau est actuellement visible uniquement sur cet appareil.</p>
+              <p class="workspace-status" id="workspace-board-status">Ajoutez vos idées puis enregistrez-les dans l’espace actif.</p>
             </section>
             <section class="workspace-tool" data-workspace-panel="memoire" hidden>
               <div class="workspace-tool-head"><div><span class="eyebrow">RÉDACTION ACADÉMIQUE</span><h3>ESTIM Mémoire</h3><p>Commencez un mémoire avec une structure académique de base.</p></div><button class="workspace-action" id="workspace-memory-template">Insérer le plan type</button></div>
@@ -495,7 +495,7 @@
               <div class="workspace-memory-actions"><button class="workspace-action" data-workspace-save="memoire">Enregistrer le brouillon</button><span class="workspace-status" id="workspace-memory-status" aria-live="polite">Modèle indicatif à faire valider par votre encadreur.</span></div>
             </section>
           </div>
-          <div class="workspace-collab-note"><strong>La collaboration en direct arrive dans une prochaine étape.</strong><p>Les comptes, invitations, commentaires partagés, sauvegarde serveur et synchronisation simultanée ne sont pas encore activés. Aucun travail n'est partagé automatiquement avec les autres étudiants.</p></div>
+          <div class="workspace-collab-note"><strong>Enregistrement partagé activé pour les espaces et documents.</strong><p>Les membres autorisés peuvent retrouver les documents enregistrés sur le serveur. Les invitations, commentaires partagés et mises à jour en temps réel restent à développer : les modifications des autres membres ne s’affichent pas instantanément.</p></div>
         </section>
 
         <section class="view" id="profil" aria-label="Profil étudiant">
