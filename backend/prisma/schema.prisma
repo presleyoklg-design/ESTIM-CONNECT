@@ -46,6 +46,12 @@ model User {
   createdAt    DateTime      @default(now())
   updatedAt    DateTime      @updatedAt
   auditEvents  AuditLog[]    @relation("AuditActor")
+  ownedWorkspaces Workspace[] @relation("WorkspaceOwner")
+  workspaceMemberships WorkspaceMember[]
+  workspaceInvitationsSent WorkspaceInvitation[] @relation("InvitationSender")
+  workspaceInvitationsReceived WorkspaceInvitation[] @relation("InvitationRecipient")
+  workspaceComments WorkspaceComment[]
+  workspaceRevisions WorkspaceRevision[]
 
   @@index([role, status])
 }
@@ -145,4 +151,137 @@ model AuditLog {
 
   @@index([actorId, createdAt])
   @@index([entityType, entityId])
+}
+
+enum WorkspaceKind {
+  GROUP
+  THESIS
+  COURSE
+  PERSONAL
+}
+
+enum WorkspaceMemberRole {
+  OWNER
+  EDITOR
+  COMMENTER
+  VIEWER
+}
+
+enum WorkspaceDocumentType {
+  DOCUMENT
+  SPREADSHEET
+  PRESENTATION
+  WHITEBOARD
+  THESIS
+}
+
+enum WorkspaceInvitationStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+  EXPIRED
+  REVOKED
+}
+
+model Workspace {
+  id          String          @id @default(cuid())
+  name        String
+  description String?
+  kind        WorkspaceKind   @default(GROUP)
+  ownerId     String
+  archivedAt  DateTime?
+  owner       User            @relation("WorkspaceOwner", fields: [ownerId], references: [id], onDelete: Restrict)
+  members     WorkspaceMember[]
+  documents   WorkspaceDocument[]
+  invitations WorkspaceInvitation[]
+  comments    WorkspaceComment[]
+  revisions   WorkspaceRevision[]
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  @@index([ownerId, updatedAt])
+  @@index([kind, archivedAt])
+}
+
+model WorkspaceMember {
+  id          String              @id @default(cuid())
+  workspaceId String
+  userId      String
+  role        WorkspaceMemberRole @default(EDITOR)
+  joinedAt    DateTime            @default(now())
+  workspace   Workspace           @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  user        User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, userId])
+  @@index([userId, joinedAt])
+}
+
+model WorkspaceDocument {
+  id          String                @id @default(cuid())
+  workspaceId String
+  title       String
+  type        WorkspaceDocumentType @default(DOCUMENT)
+  content     Json
+  version     Int                   @default(1)
+  createdById String
+  workspace   Workspace             @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  comments    WorkspaceComment[]
+  revisions   WorkspaceRevision[]
+  createdAt   DateTime              @default(now())
+  updatedAt   DateTime              @updatedAt
+
+  @@index([workspaceId, updatedAt])
+}
+
+model WorkspaceInvitation {
+  id          String                   @id @default(cuid())
+  workspaceId String
+  senderId    String
+  recipientId String?
+  email       String
+  tokenHash   String                   @unique
+  status      WorkspaceInvitationStatus @default(PENDING)
+  role        WorkspaceMemberRole      @default(EDITOR)
+  expiresAt   DateTime
+  acceptedAt  DateTime?
+  workspace   Workspace                @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  sender      User                     @relation("InvitationSender", fields: [senderId], references: [id], onDelete: Cascade)
+  recipient   User?                    @relation("InvitationRecipient", fields: [recipientId], references: [id], onDelete: SetNull)
+  createdAt   DateTime                 @default(now())
+
+  @@index([workspaceId, status, expiresAt])
+  @@index([email, status])
+}
+
+model WorkspaceComment {
+  id         String            @id @default(cuid())
+  workspaceId String
+  documentId String?
+  authorId   String
+  body       String            @db.VarChar(5000)
+  resolvedAt DateTime?
+  workspace  Workspace         @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  document   WorkspaceDocument? @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  author     User              @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  createdAt  DateTime          @default(now())
+  updatedAt  DateTime          @updatedAt
+
+  @@index([workspaceId, createdAt])
+  @@index([documentId, createdAt])
+}
+
+model WorkspaceRevision {
+  id          String           @id @default(cuid())
+  workspaceId String
+  documentId  String
+  authorId    String
+  version     Int
+  content     Json
+  workspace   Workspace        @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  document    WorkspaceDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  author      User             @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  createdAt   DateTime         @default(now())
+
+  @@unique([documentId, version])
+  @@index([workspaceId, createdAt])
 }
