@@ -1693,3 +1693,38 @@ body {
   border-left: 0;
   border-right: 0;
 }
+
+
+/* Finition HD — icônes vectorielles et commandes nettes sur écrans haute densité */
+.ui-icon, .module-tile-icon svg, .module-list-icon svg, .stat-icon svg,
+.notice-icon svg, .profile-detail-icon svg, button svg {
+  shape-rendering: geometricPrecision;
+  text-rendering: geometricPrecision;
+  vector-effect: non-scaling-stroke;
+  image-rendering: auto;
+}
+.ui-icon { width: 1.25rem; height: 1.25rem; stroke-width: 1.85; overflow: visible; }
+.nav-btn .ui-icon, .mobile-nav .nav-btn .ui-icon { width: 1.3rem; height: 1.3rem; }
+.notification .ui-icon { width: 1.25rem; height: 1.25rem; }
+.stat-icon .ui-icon, .module-tile-icon .ui-icon, .module-list-icon .ui-icon { width: 1.4rem; height: 1.4rem; }
+button, .nav-btn, .module-tile, .stat-card, .primary-btn, .secondary-btn {
+  -webkit-tap-highlight-color: transparent;
+  text-rendering: optimizeLegibility;
+}
+.primary-btn, .secondary-btn, .full-btn, .help-card button, .academic-overview-links button {
+  min-height: 42px; display: inline-flex; align-items: center; justify-content: center;
+  gap: 8px; border-radius: 10px; font-weight: 750; letter-spacing: .05px;
+}
+.notification, .profile-mini { display: inline-grid; place-items: center; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible {
+  outline: 2px solid rgba(18,126,42,.72); outline-offset: 3px;
+}
+@media (min-resolution: 1.5dppx) {
+  body { -webkit-font-smoothing: antialiased; }
+  .ui-icon { stroke-width: 1.8; }
+}
+@media (max-width: 650px) {
+  .primary-btn, .secondary-btn, .full-btn, .help-card button { min-height: 44px; }
+  .notification, .profile-mini { width: 42px; height: 42px; }
+  .mobile-nav .nav-btn .ui-icon { width: 22px; height: 22px; }
+}
