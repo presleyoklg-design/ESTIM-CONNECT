@@ -35,10 +35,10 @@ function navigate(viewName, options = {}) {
   const currentView = document.querySelector(".view.active")?.id;
   if (currentView === viewName) return;
 
-  views.forEach(view => view.classList.remove("active"));
+  document.querySelectorAll(".view").forEach(view => view.classList.remove("active"));
   target.classList.add("active");
 
-  document.querySelectorAll(".nav-btn").forEach(button => {
+  document.querySelectorAll("[data-view].nav-btn").forEach(button => {
     const isCurrent = button.dataset.view === viewName;
     button.classList.toggle("active", isCurrent);
     if (isCurrent) {
