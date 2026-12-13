@@ -94,17 +94,18 @@ export async function buildApp(options: BuildAppOptions = {}) {
 
   app.post("/api/auth/login", {
     config: { rateLimit: { max: 5, timeWindow: "1 minute" } },
-    schema: {
-      body: z.object({
-        email: z.string().trim().email().max(254),
-        password: z.string().min(1).max(256)
-      })
-    }
   }, async (request, reply) => {
     if (!database?.user || !database.session) {
       return reply.code(503).send({ error: "AUTH_UNAVAILABLE", message: "Le service de connexion n'est pas configuré." });
     }
-    const { email, password } = request.body as { email: string; password: string };
+    const credentials = z.object({
+      email: z.string().trim().email().max(254),
+      password: z.string().min(1).max(256)
+    }).safeParse(request.body);
+    if (!credentials.success) {
+      return reply.code(400).send({ error: "INVALID_REQUEST", message: "Adresse e-mail ou mot de passe invalide." });
+    }
+    const { email, password } = credentials.data;
     const user = await database.user.findUnique({ where: { email: email.toLowerCase() } });
     if (!user || user.status !== "ACTIVE" || !(await verifyPassword(password, user.passwordHash))) {
       return reply.code(401).send({ error: "INVALID_CREDENTIALS", message: "Identifiants incorrects ou compte indisponible." });
