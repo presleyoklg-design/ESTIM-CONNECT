@@ -3,7 +3,7 @@ import Fastify, { type FastifyRequest } from "fastify";
 import cors from "@fastify/cors";
 import helmet from "@fastify/helmet";
 import rateLimit from "@fastify/rate-limit";
-import { PrismaClient } from "@prisma/client";
+import { Prisma, PrismaClient } from "@prisma/client";
 import { pathToFileURL } from "node:url";
 import { createHash, randomBytes, scrypt as scryptCallback, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
@@ -336,13 +336,14 @@ export async function buildApp(options: BuildAppOptions = {}) {
     });
     if (changed.count !== 1) return reply.code(409).send({ error: "VERSION_CONFLICT" });
     const document = await database.workspaceDocument.findFirst({ where: { id: documentId, workspaceId } });
+    if (!document) return reply.code(404).send({ error: "DOCUMENT_NOT_FOUND" });
     await database.workspaceRevision.create({
       data: {
         workspaceId,
         documentId,
         authorId: user.id,
         version: document.version,
-        content: document.content
+        content: document.content as Prisma.InputJsonValue
       }
     });
     return { document };
