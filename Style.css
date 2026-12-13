@@ -946,3 +946,70 @@ footer {
     max-width: 100%;
   }
 }
+
+
+/* Ajustements d'interface — navigation mobile et accessibilité */
+.nav-btn:focus-visible,
+.text-btn:focus-visible,
+.inline-link:focus-visible,
+.welcome-secondary-btn:focus-visible,
+.secondary-btn:focus-visible,
+.notification:focus-visible,
+.profile-mini:focus-visible {
+  outline: 3px solid rgba(18,126,42,.28);
+  outline-offset: 3px;
+}
+
+.mobile-nav {
+  padding-left: max(5px, env(safe-area-inset-left));
+  padding-right: max(5px, env(safe-area-inset-right));
+}
+
+.mobile-nav .nav-btn {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 48px;
+  justify-content: center;
+  padding: 6px 3px;
+}
+
+.mobile-nav .nav-btn small {
+  white-space: nowrap;
+}
+
+.mobile-nav .nav-btn.active {
+  background: transparent;
+  color: var(--green);
+}
+
+.mobile-nav .nav-btn.active small {
+  font-weight: 900;
+}
+
+@media (max-width: 380px) {
+  .mobile-nav .nav-btn {
+    padding-left: 1px;
+    padding-right: 1px;
+    font-size: 17px;
+  }
+
+  .mobile-nav .nav-btn small {
+    font-size: 8px;
+  }
+
+  .welcome-actions button {
+    width: 100%;
+    text-align: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
