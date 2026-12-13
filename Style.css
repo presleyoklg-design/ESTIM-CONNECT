@@ -1538,61 +1538,85 @@ footer {
 }
 
 
-/* Fond institutionnel global — logo officiel ESTIM CONNECT */
+/* Arrière-plan global : emblème officiel ESTIM CONNECT */
+html {
+  min-height: 100%;
+  background: #f5f8f5;
+}
+
 body {
   position: relative;
+  isolation: isolate;
   min-height: 100vh;
-  background-color: #f5f8f5;
+  background: transparent;
 }
+
 body::before {
   content: "";
   position: fixed;
   inset: 0;
-  z-index: 0;
+  z-index: -1;
   pointer-events: none;
+  background-color: #f5f8f5;
   background-image: url("./assets/1000449863(2).jpg");
   background-repeat: no-repeat;
   background-position: center center;
-  background-size: min(88vw, 88vh) auto;
-  opacity: .20;
+  background-size: min(96vmin, 900px) auto;
+  opacity: .18;
 }
-.app,
-.mobile-nav,
-.toast {
+
+.app {
   position: relative;
-  z-index: 1;
+  z-index: 0;
+  min-height: 100vh;
+  background: transparent;
 }
+
+.main-area,
+.content,
+.view {
+  background: transparent;
+}
+
 .sidebar,
 .topbar,
 .mobile-nav {
-  background-color: rgba(255,255,255,.82);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  background-color: rgba(255, 255, 255, .76);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
 }
+
+.welcome {
+  background: linear-gradient(115deg, rgba(7, 91, 32, .88), rgba(22, 141, 53, .88));
+}
+
 .stat-card,
 .notice-card,
 .form-card,
 .table-card,
 .announcement,
-.documents-tools,
-.document-resource,
-.profile-overview,
-.profile-details-grid > div,
-.profile-account-actions,
+.document-card,
 .profile-card,
-.document-card {
-  background-color: rgba(255,255,255,.82);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
+.documents-tools,
+.timetable-toolbar,
+.course-card {
+  background-color: rgba(255, 255, 255, .84);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
 }
-.help-card,
-.profile-overview-note {
-  background-color: rgba(245,250,246,.86);
+
+.help-card {
+  background-color: rgba(241, 247, 241, .88);
 }
+
 @media (max-width: 650px) {
   body::before {
-    background-size: min(94vw, 72vh) auto;
-    background-position: center 42%;
-    opacity: .17;
+    background-size: min(96vw, 78vh);
+    background-position: center center;
+    opacity: .15;
+  }
+
+  .sidebar {
+    background-color: rgba(255, 255, 255, .88);
   }
 }
