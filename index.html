@@ -11,6 +11,7 @@
   <title>ESTIM CONNECT</title>
   <link rel="stylesheet" href="Style.css">
   <link rel="stylesheet" href="modules.css">
+  <link rel="stylesheet" href="workspace.css">
 </head>
 <body>
 
@@ -30,7 +31,9 @@
         <button class="nav-btn active" data-view="accueil"><svg class="ui-icon ui-icon-home" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7"/><path d="M5 9v11h14V9"/><path d="M9 20v-6h6v6"/></svg> <span>Tableau de bord</span></button>
         <button class="nav-btn" data-view="emploi"><svg class="ui-icon ui-icon-calendar" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg> <span>Emploi du temps</span></button>
         <button class="nav-btn" data-view="annonces"><svg class="ui-icon ui-icon-megaphone" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 18-5v12L3 13z"/><path d="M11 15.2 13 21H9l-2-7.1M21 10v4"/></svg> <span>Annonces</span></button>
-        <button class="nav-btn" data-view="documents"><svg class="ui-icon ui-icon-file" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8"/></svg> <span>Documents</span></button>
+        <button class="nav-btn" data-view="workspace"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M3 9h18"/></svg> <span>ESTIM Workspace</span></button>
+        <button class="nav-btn" data-view="workspace"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M3 9h18"/></svg><small>Workspace</small></button>
+    <button class="nav-btn" data-view="documents"><svg class="ui-icon ui-icon-file" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8"/></svg> <span>Documents</span></button>
         <button class="nav-btn" data-view="profil"><svg class="ui-icon ui-icon-user" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg> <span>Mon profil</span></button>
       </nav>
 
@@ -107,6 +110,11 @@
       <strong>Documents</strong>
       <small>Ressources et supports</small>
       <span class="card-arrow">→</span>
+    </button>
+
+    <button class="stat-card workspace-dashboard-card" data-view="workspace">
+      <span class="stat-icon green" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M3 9h18"/></svg></span>
+      <strong>ESTIM Workspace</strong><small>Rédiger, organiser et collaborer</small><span class="card-arrow">→</span>
     </button>
 
     <button class="stat-card" data-view="profil">
@@ -422,6 +430,56 @@
           <p class="documents-disclaimer">Les ressources affichées sont des rubriques de démonstration. Aucun fichier officiel n'est encore publié et aucun téléchargement n'est proposé à ce stade.</p>
         </section>
 
+
+        <section class="view" id="workspace" aria-label="ESTIM Workspace">
+          <div class="workspace-hero">
+            <span class="eyebrow">BUREAU NUMÉRIQUE UNIVERSITAIRE</span>
+            <h2>ESTIM Workspace</h2>
+            <p>Un espace pour rédiger, organiser les données, préparer les présentations et construire vos idées ensemble.</p>
+            <span class="workspace-demo-label">Version de démonstration · Brouillons enregistrés sur cet appareil</span>
+          </div>
+          <div class="workspace-toolbar" role="tablist" aria-label="Outils de travail">
+            <button class="workspace-tab active" role="tab" aria-selected="true" data-workspace-tool="docs">ESTIM Docs</button>
+            <button class="workspace-tab" role="tab" aria-selected="false" data-workspace-tool="sheets">ESTIM Sheets</button>
+            <button class="workspace-tab" role="tab" aria-selected="false" data-workspace-tool="slides">ESTIM Slides</button>
+            <button class="workspace-tab" role="tab" aria-selected="false" data-workspace-tool="board">Tableau d'idées</button>
+            <button class="workspace-tab" role="tab" aria-selected="false" data-workspace-tool="memoire">ESTIM Mémoire</button>
+          </div>
+          <div class="workspace-panel">
+            <section class="workspace-tool active" data-workspace-panel="docs">
+              <div class="workspace-tool-head"><div><span class="eyebrow">TRAITEMENT DE TEXTE</span><h3>Document de travail</h3><p>Rédigez et sauvegardez un brouillon sur cet appareil.</p></div><button class="workspace-action" data-workspace-save="docs">Enregistrer</button></div>
+              <label class="workspace-field-label" for="workspace-doc-title">Titre du document</label>
+              <input id="workspace-doc-title" class="workspace-title-input" maxlength="120" placeholder="Ex. Rapport de stage">
+              <div id="workspace-doc-editor" class="workspace-editor" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Contenu du document" data-placeholder="Commencez à rédiger votre document ici…"></div>
+              <p class="workspace-status" id="workspace-doc-status" aria-live="polite">Brouillon local non synchronisé.</p>
+            </section>
+            <section class="workspace-tool" data-workspace-panel="sheets" hidden>
+              <div class="workspace-tool-head"><div><span class="eyebrow">TABLEUR</span><h3>Feuille de calcul</h3><p>Un tableau simple pour organiser vos données et vos travaux.</p></div><button class="workspace-action" data-workspace-save="sheets">Enregistrer</button></div>
+              <div class="workspace-sheet-wrap"><table class="workspace-sheet" aria-label="Feuille de calcul"><thead><tr><th></th><th>A</th><th>B</th><th>C</th><th>D</th></tr></thead><tbody><tr><th>1</th><td><input aria-label="Cellule A1" data-cell="A1" /></td><td><input aria-label="Cellule B1" data-cell="B1" /></td><td><input aria-label="Cellule C1" data-cell="C1" /></td><td><input aria-label="Cellule D1" data-cell="D1" /></td></tr><tr><th>2</th><td><input aria-label="Cellule A2" data-cell="A2" /></td><td><input aria-label="Cellule B2" data-cell="B2" /></td><td><input aria-label="Cellule C2" data-cell="C2" /></td><td><input aria-label="Cellule D2" data-cell="D2" /></td></tr><tr><th>3</th><td><input aria-label="Cellule A3" data-cell="A3" /></td><td><input aria-label="Cellule B3" data-cell="B3" /></td><td><input aria-label="Cellule C3" data-cell="C3" /></td><td><input aria-label="Cellule D3" data-cell="D3" /></td></tr><tr><th>4</th><td><input aria-label="Cellule A4" data-cell="A4" /></td><td><input aria-label="Cellule B4" data-cell="B4" /></td><td><input aria-label="Cellule C4" data-cell="C4" /></td><td><input aria-label="Cellule D4" data-cell="D4" /></td></tr><tr><th>5</th><td><input aria-label="Cellule A5" data-cell="A5" /></td><td><input aria-label="Cellule B5" data-cell="B5" /></td><td><input aria-label="Cellule C5" data-cell="C5" /></td><td><input aria-label="Cellule D5" data-cell="D5" /></td></tr><tr><th>6</th><td><input aria-label="Cellule A6" data-cell="A6" /></td><td><input aria-label="Cellule B6" data-cell="B6" /></td><td><input aria-label="Cellule C6" data-cell="C6" /></td><td><input aria-label="Cellule D6" data-cell="D6" /></td></tr><tr><th>7</th><td><input aria-label="Cellule A7" data-cell="A7" /></td><td><input aria-label="Cellule B7" data-cell="B7" /></td><td><input aria-label="Cellule C7" data-cell="C7" /></td><td><input aria-label="Cellule D7" data-cell="D7" /></td></tr><tr><th>8</th><td><input aria-label="Cellule A8" data-cell="A8" /></td><td><input aria-label="Cellule B8" data-cell="B8" /></td><td><input aria-label="Cellule C8" data-cell="C8" /></td><td><input aria-label="Cellule D8" data-cell="D8" /></td></tr></tbody></table></div>
+              <p class="workspace-status" id="workspace-sheets-status" aria-live="polite">Saisie locale de démonstration.</p>
+            </section>
+            <section class="workspace-tool" data-workspace-panel="slides" hidden>
+              <div class="workspace-tool-head"><div><span class="eyebrow">PRÉSENTATION</span><h3>Mes diapositives</h3><p>Préparez le plan de votre exposé.</p></div><button class="workspace-action" id="workspace-add-slide">Ajouter une diapositive</button></div>
+              <div id="workspace-slides-list" class="workspace-slides-list"><article class="workspace-slide"><span>DIAPOSITIVE 1</span><input aria-label="Titre de la diapositive 1" placeholder="Titre de votre présentation"><textarea aria-label="Contenu de la diapositive 1" placeholder="Points essentiels à présenter…"></textarea></article></div>
+              <p class="workspace-status" id="workspace-slides-status" aria-live="polite">Plan de présentation local.</p>
+            </section>
+            <section class="workspace-tool" data-workspace-panel="board" hidden>
+              <div class="workspace-tool-head"><div><span class="eyebrow">IDÉATION</span><h3>Tableau d'idées</h3><p>Ajoutez des idées pour structurer votre réflexion.</p></div></div>
+              <form id="workspace-note-form" class="workspace-note-form"><input id="workspace-note-input" maxlength="240" required placeholder="Écrivez une idée ou une question…"><button class="workspace-action" type="submit">Ajouter une idée</button></form>
+              <div id="workspace-notes" class="workspace-notes" aria-live="polite"><p class="workspace-empty">Votre tableau est vide. Ajoutez votre première idée.</p></div>
+              <p class="workspace-status">Ce tableau est actuellement visible uniquement sur cet appareil.</p>
+            </section>
+            <section class="workspace-tool" data-workspace-panel="memoire" hidden>
+              <div class="workspace-tool-head"><div><span class="eyebrow">RÉDACTION ACADÉMIQUE</span><h3>ESTIM Mémoire</h3><p>Commencez un mémoire avec une structure académique de base.</p></div><button class="workspace-action" id="workspace-memory-template">Insérer le plan type</button></div>
+              <label class="workspace-field-label" for="workspace-memory-title">Sujet du mémoire</label>
+              <input id="workspace-memory-title" class="workspace-title-input" maxlength="180" placeholder="Saisissez le sujet de votre mémoire">
+              <div id="workspace-memory-editor" class="workspace-editor workspace-memory-editor" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Structure du mémoire" data-placeholder="Votre plan de mémoire apparaîtra ici…"></div>
+              <div class="workspace-memory-actions"><button class="workspace-action" data-workspace-save="memoire">Enregistrer le brouillon</button><span class="workspace-status" id="workspace-memory-status" aria-live="polite">Modèle indicatif à faire valider par votre encadreur.</span></div>
+            </section>
+          </div>
+          <div class="workspace-collab-note"><strong>La collaboration en direct arrive dans une prochaine étape.</strong><p>Les comptes, invitations, commentaires partagés, sauvegarde serveur et synchronisation simultanée ne sont pas encore activés. Aucun travail n'est partagé automatiquement avec les autres étudiants.</p></div>
+        </section>
+
         <section class="view" id="profil" aria-label="Profil étudiant">
           <div class="profile-page-intro">
             <span class="eyebrow">ESPACE PERSONNEL</span>
@@ -490,6 +548,7 @@
   </script>
   <script src="script.js"></script>
   <script src="modules.js"></script>
+  <script src="workspace.js"></script>
 </body>
               </html>
   
