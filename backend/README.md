@@ -59,3 +59,32 @@ Ce dépôt ne contient aucun secret ni aucune donnée réelle d'étudiant. Les s
 Ne pas utiliser cette version pour enregistrer des données personnelles réelles. La mise en production devra être autorisée et administrée par l'établissement, avec une politique de confidentialité, des sauvegardes et une gestion des accès adaptées.
 
 Les secrets de production doivent être configurés dans le gestionnaire de secrets de l'hébergeur, jamais dans le dépôt Git ni dans les messages.
+
+
+## ESTIM WORKSPACE — fondation de données
+
+La migration `20261213190000_estim_workspace_collaboration` prépare les entités suivantes :
+
+- **Workspace** : espace de groupe, de mémoire, de cours ou personnel.
+- **WorkspaceMember** : membre et niveau d'accès (propriétaire, éditeur, commentateur, lecteur).
+- **WorkspaceDocument** : document, tableur, présentation, tableau blanc ou mémoire.
+- **WorkspaceInvitation** : invitation nominative, avec empreinte de jeton, rôle et expiration.
+- **WorkspaceComment** : commentaires rattachés à un espace ou à un document.
+- **WorkspaceRevision** : instantanés de versions pour l'historique.
+
+Les rôles et relations en base ne remplacent pas les contrôles d'autorisation dans l'API. Chaque route devra vérifier une session authentifiée, l'appartenance au groupe et le droit correspondant avant toute lecture ou modification.
+
+## État actuel et étapes obligatoires
+
+Cette migration est une fondation de données, pas encore une collaboration activée. Les routes de groupes/documents, les sessions sécurisées, l'envoi d'invitations, les commentaires API et la synchronisation temps réel restent à implémenter.
+
+Ordre de mise en service recommandé :
+
+1. Authentification serveur et sessions révocables; aucun identifiant fourni librement par le navigateur ne doit être considéré comme fiable.
+2. API des groupes avec vérification des rôles côté serveur.
+3. API de documents et sauvegarde transactionnelle des révisions.
+4. Invitations avec jetons aléatoires à usage unique, stockés uniquement sous forme hachée.
+5. Collaboration temps réel (WebSocket ou SSE) avec validation des droits à la connexion et sur chaque événement.
+6. Tests d'accès inter-utilisateurs, concurrence, révocation de session et restauration de versions.
+
+Ne pas exécuter la migration en production avant validation de l'environnement PostgreSQL et sauvegarde de la base.
