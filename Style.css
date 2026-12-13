@@ -1161,3 +1161,64 @@ footer {
     min-height: 112px;
   }
 }
+
+
+/* Emploi du temps — vue hebdomadaire responsive */
+.timetable-heading { align-items: flex-start; gap: 16px; }
+.timetable-heading h2 { margin-top: 7px; }
+.timetable-toolbar {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 14px; margin: 22px 0 14px; padding: 15px 18px;
+  background: #fff; border: 1px solid var(--border); border-radius: 14px;
+}
+.selected-day { flex: 1; text-align: center; }
+.selected-day small, .selected-day strong { display: block; }
+.selected-day small { color: var(--muted); font-size: 9px; font-weight: 800; letter-spacing: 1px; }
+.selected-day strong { color: var(--green-dark); font-size: 19px; margin-top: 4px; }
+.day-step {
+  width: 38px; height: 38px; border: 1px solid var(--border); border-radius: 11px;
+  background: #f7faf7; color: var(--green); font-size: 25px; line-height: 1;
+}
+.day-step:hover { background: var(--green-light); }
+.day-tabs { display: grid; grid-template-columns: repeat(6, minmax(0,1fr)); gap: 8px; margin-bottom: 15px; }
+.day-tab {
+  min-height: 42px; border: 1px solid var(--border); border-radius: 10px;
+  background: #fff; color: #647168; font-size: 12px; font-weight: 800;
+}
+.day-tab.active, .day-tab[aria-pressed="true"] {
+  border-color: var(--green); background: var(--green); color: #fff;
+  box-shadow: 0 5px 13px rgba(18,126,42,.16);
+}
+.timetable-list { display: grid; gap: 11px; }
+.course-card {
+  display: flex; align-items: stretch; gap: 17px; padding: 17px;
+  background: #fff; border: 1px solid var(--border); border-radius: 14px;
+  box-shadow: 0 5px 18px rgba(20,60,30,.035);
+}
+.course-time {
+  flex: 0 0 76px; display: flex; flex-direction: column; justify-content: center;
+  border-right: 1px solid var(--border); color: var(--green); padding-right: 13px;
+}
+.course-time strong { font-size: 15px; }
+.course-time span { color: var(--muted); font-size: 11px; margin-top: 4px; }
+.course-details { min-width: 0; }
+.course-type { color: #a17a13; font-size: 8px; font-weight: 900; letter-spacing: 1px; }
+.course-details h3 { margin: 5px 0; font-size: 14px; }
+.course-details p { color: var(--muted); font-size: 11px; }
+.timetable-empty {
+  padding: 28px 18px; border: 1px dashed #cbd9ce; border-radius: 14px;
+  background: #fff; color: var(--muted); text-align: center; font-size: 12px;
+}
+.timetable-disclaimer { color: var(--muted); font-size: 10px; line-height: 1.6; margin-top: 15px; }
+@media (max-width: 650px) {
+  .timetable-heading { align-items: flex-start; flex-direction: column; }
+  .timetable-toolbar { margin-top: 17px; padding: 12px; }
+  .day-tabs { gap: 5px; }
+  .day-tab { min-height: 40px; font-size: 11px; }
+  .course-card { gap: 12px; padding: 14px; }
+  .course-time { flex-basis: 68px; }
+}
+@media (max-width: 360px) {
+  .day-tabs { gap: 4px; }
+  .day-tab { font-size: 10px; }
+}
