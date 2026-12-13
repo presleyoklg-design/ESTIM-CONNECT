@@ -190,6 +190,7 @@ test("GET /api/workspaces/:id/documents/:documentId/comments exige une session a
     session: { findUnique: async () => null, delete: async () => {} },
     workspaceMember: { findUnique: async () => { throw new Error("ne doit pas être appelé"); } },
     workspaceComment: { findMany: async () => { throw new Error("ne doit pas être appelé"); } },
+    workspaceDocument: { findFirst: async () => { throw new Error("ne doit pas être appelé"); } },
     $disconnect: async () => {}
   };
   const commentsApp = await buildApp({ database });
