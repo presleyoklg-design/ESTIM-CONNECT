@@ -1536,3 +1536,57 @@ footer {
   border-radius: 50%;
   background: #fff;
 }
+
+
+/* Fond institutionnel global — logo officiel ESTIM CONNECT */
+body {
+  position: relative;
+  isolation: isolate;
+  background-color: #f5f8f5;
+}
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: url("./assets/1000449863(2).jpg");
+  background-repeat: no-repeat;
+  background-position: center center;
+  background-size: min(92vw, 92vh) auto;
+  opacity: .16;
+}
+.sidebar,
+.topbar,
+.mobile-nav {
+  background-color: rgba(255,255,255,.88);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+.stat-card,
+.notice-card,
+.form-card,
+.table-card,
+.announcement,
+.documents-tools,
+.document-resource,
+.profile-overview,
+.profile-details-grid > div,
+.profile-account-actions,
+.profile-card,
+.document-card {
+  background-color: rgba(255,255,255,.88);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+}
+.help-card,
+.profile-overview-note {
+  background-color: rgba(245,250,246,.9);
+}
+@media (max-width: 650px) {
+  body::before {
+    background-size: min(96vw, 76vh) auto;
+    background-position: center 42%;
+    opacity: .14;
+  }
+}
