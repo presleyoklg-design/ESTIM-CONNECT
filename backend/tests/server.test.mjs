@@ -164,3 +164,89 @@ test("POST /api/auth/login rejette une requête sans identifiant valide", async 
     await authApp.close();
   }
 });
+
+test("POST /api/workspaces refuse une requête sans session", async () => {
+  const database = {
+    session: { findUnique: async () => null, delete: async () => {} },
+    workspace: { create: async () => { throw new Error("ne doit pas être appelé"); } },
+    $disconnect: async () => {}
+  };
+  const workspaceApp = await buildApp({ database });
+  try {
+    const response = await workspaceApp.inject({
+      method: "POST",
+      url: "/api/workspaces",
+      payload: { name: "Groupe mémoire" }
+    });
+    assert.equal(response.statusCode, 401);
+    assert.equal(response.json().error, "UNAUTHENTICATED");
+  } finally {
+    await workspaceApp.close();
+  }
+});
+
+test("POST /api/workspaces crée un espace avec son propriétaire", async () => {
+  const user = { id: "student-owner", status: "ACTIVE" };
+  let createInput;
+  const database = {
+    session: {
+      findUnique: async () => ({ id: "session-1", expiresAt: new Date(Date.now() + 60_000), user }),
+      delete: async () => {}
+    },
+    workspace: {
+      create: async ({ data }) => {
+        createInput = data;
+        return { id: "workspace-1", name: data.name, ownerId: data.ownerId, kind: data.kind };
+      }
+    },
+    $disconnect: async () => {}
+  };
+  const workspaceApp = await buildApp({ database });
+  try {
+    const response = await workspaceApp.inject({
+      method: "POST",
+      url: "/api/workspaces",
+      headers: { authorization: "Bearer " + "a".repeat(43) },
+      payload: { name: "Groupe mémoire", kind: "THESIS" }
+    });
+    assert.equal(response.statusCode, 201);
+    assert.equal(response.json().workspace.id, "workspace-1");
+    assert.equal(createInput.ownerId, "student-owner");
+    assert.deepEqual(createInput.members.create, { userId: "student-owner", role: "OWNER" });
+  } finally {
+    await workspaceApp.close();
+  }
+});
+
+test("un membre en lecture seule ne peut pas créer de document", async () => {
+  const user = { id: "student-viewer", status: "ACTIVE" };
+  let documentCreated = false;
+  const database = {
+    session: {
+      findUnique: async () => ({ id: "session-1", expiresAt: new Date(Date.now() + 60_000), user }),
+      delete: async () => {}
+    },
+    workspaceMember: {
+      findUnique: async () => ({ role: "VIEWER" })
+    },
+    workspaceDocument: {
+      create: async () => { documentCreated = true; return {}; }
+    },
+    $disconnect: async () => {}
+  };
+  const workspaceApp = await buildApp({ database });
+  try {
+    const response = await workspaceApp.inject({
+      method: "POST",
+      url: "/api/workspaces/workspace-1/documents",
+      headers: { authorization: "Bearer " + "b".repeat(43) },
+      payload: { title: "Document partagé", content: {} }
+    });
+    assert.equal(response.statusCode, 403);
+    assert.equal(response.json().error, "INSUFFICIENT_PERMISSIONS");
+    assert.equal(documentCreated, false);
+  } finally {
+    await workspaceApp.close();
+  }
+});
+
