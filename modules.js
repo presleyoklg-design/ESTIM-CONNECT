@@ -49,7 +49,8 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-view]");if
 document.addEventListener("input",e=>{if(e.target.id==="course-filter"){const q=e.target.value.toLocaleLowerCase("fr");document.querySelectorAll("#course-list .module-list-item").forEach(x=>x.hidden=!x.textContent.toLocaleLowerCase("fr").includes(q));}});
 function setRole(role){document.querySelectorAll(".demo-role").forEach(s=>s.value=role);document.querySelectorAll(".module-nav-btn").forEach(b=>{const d=defs.find(x=>x[0]===b.dataset.view);b.hidden=!!d&&!d[4].includes(role);});document.querySelectorAll(".module-quick-access [data-view]").forEach(b=>{const d=defs.find(x=>x[0]===b.dataset.view);b.hidden=!!d&&!d[4].includes(role);});sessionStorage.setItem("estim-demo-role",role);}
 document.addEventListener("change",e=>{if(e.target.matches(".demo-role"))setRole(e.target.value);});
-document.getElementById("register-form")?.addEventListener("submit",e=>{const r=new FormData(e.currentTarget).get("role");if(roles[r])setRole(r);});
+document.addEventListener("submit",e=>{if(e.target.id==="register-form"){const r=new FormData(e.target).get("role");if(roles[r])setRole(r);}},true);
 const roleBanner=document.createElement("div");roleBanner.className="module-role-banner";roleBanner.innerHTML='<div><strong>Espaces ESTIM CONNECT</strong><p>Choisissez un type d’espace pour découvrir son organisation.</p></div>'+rolePicker;dashboard?.querySelector(".welcome")?.insertAdjacentElement("afterend",roleBanner);
-setRole(sessionStorage.getItem("estim-demo-role")||"etudiant");\nconst hash=location.hash.slice(1);if(titles[hash])window.navigate(hash,{updateHistory:false});
+setRole(sessionStorage.getItem("estim-demo-role")||"etudiant");
+const hash=location.hash.slice(1);if(titles[hash])window.navigate(hash,{updateHistory:false});
 })();
