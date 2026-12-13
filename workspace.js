@@ -178,6 +178,7 @@ async function loadWorkspaceList() {
     activeWorkspaceId = stillAvailable ? activeWorkspaceId : workspaces[0].id;
     workspacePicker.value = activeWorkspaceId;
     await loadDocuments();
+    await loadWorkspaceMembers();
   } catch (error) {
     status(error instanceof Error ? error.message : "Impossible de charger vos espaces.");
   }
@@ -195,6 +196,7 @@ async function loadDocuments() {
     activeDocument = null;
     populateDocument(null);
     status("Espace connecté. " + documents.length + " document(s) enregistré(s) sur le serveur.");
+    await loadWorkspaceMembers();
   } catch (error) {
     status(error instanceof Error ? error.message : "Impossible de charger les documents.");
   }
@@ -318,6 +320,140 @@ $("workspace-note-form")?.addEventListener("submit", (event) => {
   input.value = "";
 });
 
+async function loadWorkspaceMembers() {
+  const list = $("workspace-members-list");
+  const invitationsList = $("workspace-invitations-list");
+  const inviteForm = $("workspace-invite-form");
+  if (!activeWorkspaceId || !hasSession()) {
+    if (list) list.innerHTML = '<p class="workspace-empty">Connectez-vous et sélectionnez un espace.</p>';
+    if (inviteForm) inviteForm.hidden = true;
+    return;
+  }
+  try {
+    const result = await apiRequest("/api/workspaces/" + encodeURIComponent(activeWorkspaceId) + "/members");
+    if (inviteForm) inviteForm.hidden = !result.canManage;
+    if (list) {
+      list.replaceChildren();
+      (result.members || []).forEach((member) => {
+        const item = document.createElement("div");
+        item.className = "workspace-member-item";
+        const name = document.createElement("strong");
+        name.textContent = [member.user?.firstName, member.user?.lastName].filter(Boolean).join(" ") || member.user?.email || "Membre";
+        const email = document.createElement("span");
+        email.textContent = member.user?.email || "";
+        const role = document.createElement("small");
+        role.textContent = ({ OWNER: "Propriétaire", EDITOR: "Modification", COMMENTER: "Commentaire (fonction à venir)", VIEWER: "Lecture seule" })[member.role] || member.role;
+        item.append(name, email, role);
+        list.appendChild(item);
+      });
+      if (!result.members?.length) list.innerHTML = '<p class="workspace-empty">Aucun membre enregistré.</p>';
+    }
+    if (invitationsList) invitationsList.replaceChildren();
+    if (result.canManage) {
+      const pending = await apiRequest("/api/workspaces/" + encodeURIComponent(activeWorkspaceId) + "/invitations");
+      (pending.invitations || []).forEach((invitation) => {
+        const item = document.createElement("div");
+        item.className = "workspace-invitation-item";
+        const detail = document.createElement("span");
+        detail.textContent = invitation.email + " · " + (invitation.role === "EDITOR" ? "Modification" : "Lecture seule") + " · expire le " + new Date(invitation.expiresAt).toLocaleDateString("fr-FR");
+        const revoke = document.createElement("button");
+        revoke.type = "button";
+        revoke.className = "workspace-action workspace-action-secondary";
+        revoke.textContent = "Révoquer";
+        revoke.addEventListener("click", async () => {
+          revoke.disabled = true;
+          try {
+            await apiRequest("/api/workspaces/" + encodeURIComponent(activeWorkspaceId) + "/invitations/" + encodeURIComponent(invitation.id), { method: "DELETE" });
+            status("Invitation révoquée.", $("workspace-invite-status"));
+            await loadWorkspaceMembers();
+          } catch (error) {
+            status(error instanceof Error ? error.message : "Impossible de révoquer l’invitation.", $("workspace-invite-status"));
+            revoke.disabled = false;
+          }
+        });
+        item.append(detail, revoke);
+        invitationsList.appendChild(item);
+      });
+    }
+  } catch (error) {
+    status(error instanceof Error ? error.message : "Impossible de charger les membres.", $("workspace-invite-status"));
+  }
+}
+
+$("workspace-invite-form")?.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (!activeWorkspaceId) return status("Sélectionnez d’abord un espace.", $("workspace-invite-status"));
+  const email = $("workspace-invite-email").value.trim();
+  const role = $("workspace-invite-role").value;
+  const button = event.currentTarget.querySelector('button[type="submit"]');
+  button.disabled = true;
+  try {
+    const result = await apiRequest("/api/workspaces/" + encodeURIComponent(activeWorkspaceId) + "/invitations", {
+      method: "POST",
+      body: JSON.stringify({ email, role })
+    });
+    const inviteUrl = new URL(location.href);
+    inviteUrl.searchParams.set("workspaceInvite", result.token);
+    inviteUrl.hash = "workspace";
+    const holder = $("workspace-invite-status");
+    holder.replaceChildren();
+    const message = document.createElement("span");
+    message.textContent = "Invitation créée (valable 7 jours). Copiez et transmettez ce lien à " + email + " : ";
+    const link = document.createElement("input");
+    link.type = "text";
+    link.readOnly = true;
+    link.value = inviteUrl.toString();
+    link.setAttribute("aria-label", "Lien d’invitation sécurisé");
+    const copy = document.createElement("button");
+    copy.type = "button";
+    copy.className = "workspace-action";
+    copy.textContent = "Copier le lien";
+    copy.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(inviteUrl.toString());
+        copy.textContent = "Lien copié";
+      } catch {
+        link.focus();
+        link.select();
+        status("Sélectionnez le lien puis copiez-le.", holder);
+      }
+    });
+    holder.append(message, link, copy);
+    $("workspace-invite-email").value = "";
+    await loadWorkspaceMembers();
+  } catch (error) {
+    status(error instanceof Error ? error.message : "Impossible de créer l’invitation.", $("workspace-invite-status"));
+  } finally {
+    button.disabled = false;
+  }
+});
+
+$("workspace-members-refresh")?.addEventListener("click", () => { void loadWorkspaceMembers(); });
+
+async function acceptWorkspaceInviteFromUrl() {
+  const token = new URLSearchParams(location.search).get("workspaceInvite");
+  if (!token) return;
+  if (!hasSession()) {
+    status("Invitation détectée. Connectez-vous avec l’adresse e-mail invitée, puis actualisez cette page.", $("workspace-invite-status"));
+    return;
+  }
+  try {
+    const result = await apiRequest("/api/workspace-invitations/accept", {
+      method: "POST",
+      body: JSON.stringify({ token })
+    });
+    const url = new URL(location.href);
+    url.searchParams.delete("workspaceInvite");
+    history.replaceState({}, "", url.pathname + url.search + "#workspace");
+    activeWorkspaceId = result.workspaceId;
+    await loadWorkspaceList();
+    await loadWorkspaceMembers();
+    status("Invitation acceptée. Vous avez rejoint cet espace.", $("workspace-invite-status"));
+  } catch (error) {
+    status(error instanceof Error ? error.message : "Impossible d’accepter cette invitation.", $("workspace-invite-status"));
+  }
+}
+
 const oldDocsTitle = read("docs-title");
 const oldDocsBody = read("docs-body");
 if (oldDocsTitle) $("workspace-doc-title").value = oldDocsTitle;
@@ -330,5 +466,5 @@ document.querySelectorAll("[data-cell]").forEach((cell) => { cell.value = read("
 
 
 document.querySelectorAll('[data-view="workspace"]').forEach((button) => button.addEventListener("click", () => { void loadWorkspaceList(); }));
-if (hasSession()) void loadWorkspaceList();
+if (hasSession()) { void loadWorkspaceList(); void acceptWorkspaceInviteFromUrl(); }
 })();
