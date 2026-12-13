@@ -1,23 +1,345 @@
 (() => {
 "use strict";
-const tabs=[...document.querySelectorAll("[data-workspace-tool]")];
-const panels=[...document.querySelectorAll("[data-workspace-panel]")];
-if(!tabs.length)return;
-function selectTool(name){tabs.forEach(t=>{const active=t.dataset.workspaceTool===name;t.classList.toggle("active",active);t.setAttribute("aria-selected",String(active));});panels.forEach(p=>{const active=p.dataset.workspacePanel===name;p.hidden=!active;p.classList.toggle("active",active);});}
-tabs.forEach(t=>t.addEventListener("click",()=>selectTool(t.dataset.workspaceTool)));
-const read=(key)=>{try{return localStorage.getItem("estim-workspace-"+key)||"";}catch{return "";}};
-const write=(key,value)=>{try{localStorage.setItem("estim-workspace-"+key,value);return true;}catch{return false;}};
-const title=document.getElementById("workspace-doc-title"),editor=document.getElementById("workspace-doc-editor");
-if(title)title.value=read("docs-title");
-if(editor)editor.innerHTML=read("docs-body");
-document.querySelector('[data-workspace-save="docs"]')?.addEventListener("click",()=>{const ok=write("docs-title",title.value)&&write("docs-body",editor.innerHTML);document.getElementById("workspace-doc-status").textContent=ok?"Brouillon enregistré sur cet appareil.":"Enregistrement impossible sur cet appareil.";});
-document.querySelectorAll("[data-cell]").forEach(cell=>cell.value=read("sheet-"+cell.dataset.cell));
-document.querySelector('[data-workspace-save="sheets"]')?.addEventListener("click",()=>{let ok=true;document.querySelectorAll("[data-cell]").forEach(c=>{ok=write("sheet-"+c.dataset.cell,c.value)&&ok;});document.getElementById("workspace-sheets-status").textContent=ok?"Feuille enregistrée sur cet appareil.":"Enregistrement impossible.";});
-let slideCount=1;
-document.getElementById("workspace-add-slide")?.addEventListener("click",()=>{slideCount++;const card=document.createElement("article");card.className="workspace-slide";card.innerHTML='<span>DIAPOSITIVE '+slideCount+'</span><input aria-label="Titre de la diapositive '+slideCount+'" placeholder="Titre de la diapositive"><textarea aria-label="Contenu de la diapositive '+slideCount+'" placeholder="Points essentiels…"></textarea>';document.getElementById("workspace-slides-list").appendChild(card);});
-document.querySelector('[data-workspace-save="memoire"]')?.addEventListener("click",()=>{const ok=write("memoire-title",document.getElementById("workspace-memory-title").value)&&write("memoire-body",document.getElementById("workspace-memory-editor").innerHTML);document.getElementById("workspace-memory-status").textContent=ok?"Brouillon de mémoire enregistré sur cet appareil.":"Enregistrement impossible.";});
-document.getElementById("workspace-memory-title").value=read("memoire-title");
-document.getElementById("workspace-memory-editor").innerHTML=read("memoire-body");
-document.getElementById("workspace-memory-template")?.addEventListener("click",()=>{document.getElementById("workspace-memory-editor").innerHTML='<h2>Page de garde</h2><p>Titre du mémoire · Nom de l’étudiant · Filière · Année académique · Encadreur</p><h2>Dédicace</h2><p>À compléter.</p><h2>Remerciements</h2><p>À compléter.</p><h2>Résumé et mots-clés</h2><p>À compléter.</p><h2>Table des matières</h2><p>À générer après structuration du document.</p><h2>Introduction générale</h2><p>Contexte, problématique, objectifs, hypothèses, méthodologie et annonce du plan.</p><h2>Chapitre 1 — Cadre théorique et conceptuel</h2><p>À compléter.</p><h2>Chapitre 2 — Cadre méthodologique</h2><p>À compléter.</p><h2>Chapitre 3 — Présentation, analyse et discussion des résultats</h2><p>À compléter.</p><h2>Conclusion générale et recommandations</h2><p>À compléter.</p><h2>Bibliographie</h2><p>Références à compléter selon les normes demandées par l’établissement.</p><h2>Annexes</h2><p>À compléter.</p>';});
-document.getElementById("workspace-note-form")?.addEventListener("submit",e=>{e.preventDefault();const input=document.getElementById("workspace-note-input"),value=input.value.trim();if(!value)return;const notes=document.getElementById("workspace-notes");notes.querySelector(".workspace-empty")?.remove();const card=document.createElement("article");card.className="workspace-note";card.textContent=value;notes.appendChild(card);input.value="";});
+
+const tabs = [...document.querySelectorAll("[data-workspace-tool]")];
+const panels = [...document.querySelectorAll("[data-workspace-panel]")];
+if (!tabs.length) return;
+
+const $ = (id) => document.getElementById(id);
+const workspacePicker = $("workspace-picker");
+const documentPicker = $("workspace-document-picker");
+const cloudStatus = $("workspace-cloud-status");
+let activeWorkspaceId = "";
+let activeDocument = null;
+let workspaces = [];
+let documents = [];
+let slideCount = 1;
+
+const read = (key) => { try { return localStorage.getItem("estim-workspace-" + key) || ""; } catch { return ""; } };
+const write = (key, value) => { try { localStorage.setItem("estim-workspace-" + key, value); return true; } catch { return false; } };
+const hasSession = () => typeof getSessionToken === "function" && Boolean(getSessionToken());
+
+function status(message, target = cloudStatus) {
+  if (target) target.textContent = message;
+}
+
+function selectTool(name) {
+  tabs.forEach((tab) => {
+    const active = tab.dataset.workspaceTool === name;
+    tab.classList.toggle("active", active);
+    tab.setAttribute("aria-selected", String(active));
+  });
+  panels.forEach((panel) => {
+    const active = panel.dataset.workspacePanel === name;
+    panel.hidden = !active;
+    panel.classList.toggle("active", active);
+  });
+}
+tabs.forEach((tab) => tab.addEventListener("click", () => selectTool(tab.dataset.workspaceTool)));
+
+function safeHtml(value) {
+  const parser = new DOMParser();
+  const parsed = parser.parseFromString(String(value || ""), "text/html");
+  parsed.querySelectorAll("script,style,iframe,object,embed,form,link,meta").forEach((node) => node.remove());
+  parsed.body.querySelectorAll("*").forEach((node) => {
+    [...node.attributes].forEach((attribute) => {
+      const name = attribute.name.toLowerCase();
+      const val = attribute.value.trim().toLowerCase();
+      if (name.startsWith("on") || ((name === "href" || name === "src") && val.startsWith("javascript:"))) {
+        node.removeAttribute(attribute.name);
+      }
+    });
+  });
+  return parsed.body.innerHTML;
+}
+
+function renderNotes(notes) {
+  const container = $("workspace-notes");
+  if (!container) return;
+  container.replaceChildren();
+  if (!Array.isArray(notes) || notes.length === 0) {
+    const empty = document.createElement("p");
+    empty.className = "workspace-empty";
+    empty.textContent = "Votre tableau est vide. Ajoutez votre première idée.";
+    container.appendChild(empty);
+    return;
+  }
+  notes.forEach((value) => {
+    const card = document.createElement("article");
+    card.className = "workspace-note";
+    card.textContent = String(value);
+    container.appendChild(card);
+  });
+}
+
+function currentToolData() {
+  const tool = panels.find((panel) => !panel.hidden)?.dataset.workspacePanel || "docs";
+  if (tool === "docs") {
+    return { type: "DOCUMENT", title: $("workspace-doc-title").value.trim() || "Document sans titre", content: { html: $("workspace-doc-editor").innerHTML } };
+  }
+  if (tool === "memoire") {
+    return { type: "THESIS", title: $("workspace-memory-title").value.trim() || "Mémoire sans titre", content: { html: $("workspace-memory-editor").innerHTML } };
+  }
+  if (tool === "sheets") {
+    const cells = {};
+    document.querySelectorAll("[data-cell]").forEach((cell) => { cells[cell.dataset.cell] = cell.value; });
+    return { type: "SPREADSHEET", title: "Feuille de calcul", content: { cells } };
+  }
+  if (tool === "slides") {
+    const slides = [...document.querySelectorAll("#workspace-slides-list .workspace-slide")].map((card) => ({
+      title: card.querySelector("input")?.value || "",
+      body: card.querySelector("textarea")?.value || ""
+    }));
+    return { type: "PRESENTATION", title: "Présentation", content: { slides } };
+  }
+  const notes = [...document.querySelectorAll("#workspace-notes .workspace-note")].map((card) => card.textContent || "");
+  return { type: "WHITEBOARD", title: "Tableau d'idées", content: { notes } };
+}
+
+function populateDocument(doc) {
+  const content = doc?.content && typeof doc.content === "object" ? doc.content : {};
+  activeDocument = doc || null;
+  if (!doc) {
+    $("workspace-doc-title").value = "";
+    $("workspace-doc-editor").innerHTML = "";
+    $("workspace-memory-title").value = "";
+    $("workspace-memory-editor").innerHTML = "";
+    document.querySelectorAll("[data-cell]").forEach((cell) => { cell.value = ""; });
+    $("workspace-slides-list").replaceChildren();
+    slideCount = 0;
+    renderNotes([]);
+    selectTool("docs");
+    return;
+  }
+  if (doc.type === "DOCUMENT") {
+    $("workspace-doc-title").value = doc.title || "";
+    $("workspace-doc-editor").innerHTML = safeHtml(content.html);
+    selectTool("docs");
+  } else if (doc.type === "THESIS") {
+    $("workspace-memory-title").value = doc.title || "";
+    $("workspace-memory-editor").innerHTML = safeHtml(content.html);
+    selectTool("memoire");
+  } else if (doc.type === "SPREADSHEET") {
+    const cells = content.cells && typeof content.cells === "object" ? content.cells : {};
+    document.querySelectorAll("[data-cell]").forEach((cell) => { cell.value = String(cells[cell.dataset.cell] ?? ""); });
+    selectTool("sheets");
+  } else if (doc.type === "PRESENTATION") {
+    const slides = Array.isArray(content.slides) ? content.slides : [];
+    $("workspace-slides-list").replaceChildren();
+    slideCount = 0;
+    slides.forEach((slide) => addSlide(slide.title, slide.body));
+    if (!slides.length) addSlide();
+    selectTool("slides");
+  } else if (doc.type === "WHITEBOARD") {
+    renderNotes(content.notes);
+    selectTool("board");
+  }
+}
+
+function addSlide(title = "", body = "") {
+  slideCount++;
+  const card = document.createElement("article");
+  card.className = "workspace-slide";
+  const label = document.createElement("span");
+  label.textContent = "DIAPOSITIVE " + slideCount;
+  const heading = document.createElement("input");
+  heading.setAttribute("aria-label", "Titre de la diapositive " + slideCount);
+  heading.placeholder = "Titre de la diapositive";
+  heading.value = title;
+  const text = document.createElement("textarea");
+  text.setAttribute("aria-label", "Contenu de la diapositive " + slideCount);
+  text.placeholder = "Points essentiels…";
+  text.value = body;
+  card.append(label, heading, text);
+  $("workspace-slides-list").appendChild(card);
+}
+
+async function loadWorkspaceList() {
+  if (!hasSession()) {
+    status("Connectez-vous à votre compte ESTIM pour accéder aux espaces enregistrés sur le serveur.");
+    if (workspacePicker) workspacePicker.innerHTML = '<option value="">Connexion requise</option>';
+    return;
+  }
+  status("Chargement de vos espaces…");
+  try {
+    const result = await apiRequest("/api/workspaces");
+    workspaces = Array.isArray(result.workspaces) ? result.workspaces : [];
+    workspacePicker.replaceChildren();
+    if (!workspaces.length) {
+      workspacePicker.add(new Option("Aucun espace — créez votre premier espace", ""));
+      activeWorkspaceId = "";
+      activeDocument = null;
+      documentPicker.innerHTML = '<option value="">Aucun document</option>';
+      status("Aucun espace pour le moment. Créez votre premier espace de travail.");
+      return;
+    }
+    workspaces.forEach((workspace) => workspacePicker.add(new Option(workspace.name + " · " + (workspace._count?.documents || 0) + " document(s)", workspace.id)));
+    const stillAvailable = workspaces.some((workspace) => workspace.id === activeWorkspaceId);
+    activeWorkspaceId = stillAvailable ? activeWorkspaceId : workspaces[0].id;
+    workspacePicker.value = activeWorkspaceId;
+    await loadDocuments();
+  } catch (error) {
+    status(error instanceof Error ? error.message : "Impossible de charger vos espaces.");
+  }
+}
+
+async function loadDocuments() {
+  if (!activeWorkspaceId) return;
+  status("Chargement des documents de l’espace…");
+  try {
+    const result = await apiRequest("/api/workspaces/" + encodeURIComponent(activeWorkspaceId) + "/documents");
+    documents = Array.isArray(result.documents) ? result.documents : [];
+    documentPicker.replaceChildren();
+    documentPicker.add(new Option("Nouveau document", ""));
+    documents.forEach((doc) => documentPicker.add(new Option(doc.title + " · v" + doc.version, doc.id)));
+    activeDocument = null;
+    populateDocument(null);
+    status("Espace connecté. " + documents.length + " document(s) enregistré(s) sur le serveur.");
+  } catch (error) {
+    status(error instanceof Error ? error.message : "Impossible de charger les documents.");
+  }
+}
+
+async function openDocument(id) {
+  if (!id) {
+    populateDocument(null);
+    status("Nouveau document : choisissez un outil puis enregistrez votre travail.");
+    return;
+  }
+  try {
+    const result = await apiRequest("/api/workspaces/" + encodeURIComponent(activeWorkspaceId) + "/documents/" + encodeURIComponent(id));
+    populateDocument(result.document);
+    status("Document chargé depuis le serveur. Version " + result.document.version + ".");
+  } catch (error) {
+    status(error instanceof Error ? error.message : "Impossible d’ouvrir ce document.");
+  }
+}
+
+async function saveCurrentDocument() {
+  if (!hasSession()) {
+    status("Connectez-vous avant d’enregistrer un document partagé.");
+    return;
+  }
+  if (!activeWorkspaceId) {
+    status("Créez ou sélectionnez d’abord un espace de travail.");
+    return;
+  }
+  const data = currentToolData();
+  status("Enregistrement sur le serveur…");
+  try {
+    let result;
+    if (activeDocument && activeDocument.type === data.type) {
+      result = await apiRequest("/api/workspaces/" + encodeURIComponent(activeWorkspaceId) + "/documents/" + encodeURIComponent(activeDocument.id), {
+        method: "PATCH",
+        body: JSON.stringify({ expectedVersion: activeDocument.version, title: data.title, content: data.content })
+      });
+    } else {
+      result = await apiRequest("/api/workspaces/" + encodeURIComponent(activeWorkspaceId) + "/documents", {
+        method: "POST",
+        body: JSON.stringify(data)
+      });
+    }
+    activeDocument = result.document;
+    await loadDocumentsKeepSelection();
+    status("Enregistré sur le serveur · version " + activeDocument.version + ".");
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Échec de l’enregistrement.";
+    if (message.includes("409") || message.toLowerCase().includes("version")) {
+      status("Ce document a été modifié ailleurs. Rechargez-le avant de réessayer pour éviter d’écraser le travail d’un autre membre.");
+    } else {
+      status(message);
+    }
+  }
+}
+
+async function loadDocumentsKeepSelection() {
+  const savedId = activeDocument?.id;
+  const result = await apiRequest("/api/workspaces/" + encodeURIComponent(activeWorkspaceId) + "/documents");
+  documents = Array.isArray(result.documents) ? result.documents : [];
+  documentPicker.replaceChildren();
+  documentPicker.add(new Option("Nouveau document", ""));
+  documents.forEach((doc) => documentPicker.add(new Option(doc.title + " · v" + doc.version, doc.id)));
+  documentPicker.value = savedId || "";
+}
+
+$("workspace-create-form")?.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (!hasSession()) { status("Connectez-vous avant de créer un espace."); return; }
+  const name = $("workspace-create-name").value.trim();
+  if (!name) return;
+  const button = event.currentTarget.querySelector('button[type="submit"]');
+  button.disabled = true;
+  try {
+    const result = await apiRequest("/api/workspaces", {
+      method: "POST",
+      body: JSON.stringify({ name, kind: $("workspace-create-kind").value })
+    });
+    $("workspace-create-name").value = "";
+    activeWorkspaceId = result.workspace.id;
+    await loadWorkspaceList();
+    workspacePicker.value = activeWorkspaceId;
+    status("Espace créé. Vous en êtes le propriétaire.");
+  } catch (error) {
+    status(error instanceof Error ? error.message : "Impossible de créer cet espace.");
+  } finally {
+    button.disabled = false;
+  }
+});
+
+workspacePicker?.addEventListener("change", async () => {
+  activeWorkspaceId = workspacePicker.value;
+  activeDocument = null;
+  await loadDocuments();
+});
+documentPicker?.addEventListener("change", () => { void openDocument(documentPicker.value); });
+$("workspace-refresh")?.addEventListener("click", () => { void loadWorkspaceList(); });
+
+document.querySelectorAll("[data-workspace-save]").forEach((button) => {
+  button.addEventListener("click", () => { void saveCurrentDocument(); });
+});
+
+$("workspace-add-slide")?.addEventListener("click", () => addSlide());
+
+$("workspace-memory-template")?.addEventListener("click", () => {
+  $("workspace-memory-editor").innerHTML = '<h2>Page de garde</h2><p>Titre du mémoire · Nom de l’étudiant · Filière · Année académique · Encadreur</p><h2>Dédicace</h2><p>À compléter.</p><h2>Remerciements</h2><p>À compléter.</p><h2>Résumé et mots-clés</h2><p>À compléter.</p><h2>Table des matières</h2><p>À générer après structuration du document.</p><h2>Introduction générale</h2><p>Contexte, problématique, objectifs, hypothèses, méthodologie et annonce du plan.</p><h2>Chapitre 1 — Cadre théorique et conceptuel</h2><p>À compléter.</p><h2>Chapitre 2 — Cadre méthodologique</h2><p>À compléter.</p><h2>Chapitre 3 — Présentation, analyse et discussion des résultats</h2><p>À compléter.</p><h2>Conclusion générale et recommandations</h2><p>À compléter.</p><h2>Bibliographie</h2><p>Références à compléter selon les normes demandées par l’établissement.</p><h2>Annexes</h2><p>À compléter.</p>';
+});
+
+$("workspace-note-form")?.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const input = $("workspace-note-input");
+  const value = input.value.trim();
+  if (!value) return;
+  const notes = [...document.querySelectorAll("#workspace-notes .workspace-note")].map((card) => card.textContent || "");
+  notes.push(value);
+  renderNotes(notes);
+  input.value = "";
+});
+
+const oldDocsTitle = read("docs-title");
+const oldDocsBody = read("docs-body");
+if (oldDocsTitle) $("workspace-doc-title").value = oldDocsTitle;
+if (oldDocsBody) $("workspace-doc-editor").innerHTML = safeHtml(oldDocsBody);
+const oldMemoryTitle = read("memoire-title");
+const oldMemoryBody = read("memoire-body");
+if (oldMemoryTitle) $("workspace-memory-title").value = oldMemoryTitle;
+if (oldMemoryBody) $("workspace-memory-editor").innerHTML = safeHtml(oldMemoryBody);
+document.querySelectorAll("[data-cell]").forEach((cell) => { cell.value = read("sheet-" + cell.dataset.cell); });
+
+document.querySelectorAll("[data-workspace-save]").forEach((button) => {
+  button.addEventListener("click", () => {
+    const tool = button.dataset.workspaceSave;
+    if (tool === "docs") {
+      write("docs-title", $("workspace-doc-title").value);
+      write("docs-body", $("workspace-doc-editor").innerHTML);
+    } else if (tool === "memoire") {
+      write("memoire-title", $("workspace-memory-title").value);
+      write("memoire-body", $("workspace-memory-editor").innerHTML);
+    } else if (tool === "sheets") {
+      document.querySelectorAll("[data-cell]").forEach((cell) => write("sheet-" + cell.dataset.cell, cell.value));
+    }
+  }, { once: true });
+});
+
+document.querySelectorAll('[data-view="workspace"]').forEach((button) => button.addEventListener("click", () => { void loadWorkspaceList(); }));
+if (hasSession()) void loadWorkspaceList();
 })();
