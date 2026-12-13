@@ -97,14 +97,23 @@ export async function buildApp(options: BuildAppOptions = {}) {
       return reply.code(503).send({ error: "AUTH_UNAVAILABLE", message: "Le service de connexion n'est pas configuré." });
     }
     const credentials = z.object({
-      email: z.string().trim().email().max(254),
+      identifier: z.string().trim().min(1).max(254),
       password: z.string().min(1).max(256)
     }).safeParse(request.body);
     if (!credentials.success) {
-      return reply.code(400).send({ error: "INVALID_REQUEST", message: "Adresse e-mail ou mot de passe invalide." });
+      return reply.code(400).send({ error: "INVALID_REQUEST", message: "Adresse e-mail, matricule ou mot de passe invalide." });
     }
-    const { email, password } = credentials.data;
-    const user = await database.user.findUnique({ where: { email: email.toLowerCase() } });
+    const { identifier, password } = credentials.data;
+    const normalizedIdentifier = identifier.toLowerCase();
+    const user = await database.user.findFirst({
+      where: {
+        OR: [
+          { email: normalizedIdentifier },
+          { student: { is: { studentNumber: identifier } } }
+        ]
+      },
+      include: { student: true }
+    });
     if (!user || user.status !== "ACTIVE" || !(await verifyPassword(password, user.passwordHash))) {
       return reply.code(401).send({ error: "INVALID_CREDENTIALS", message: "Identifiants incorrects ou compte indisponible." });
     }
@@ -118,7 +127,16 @@ export async function buildApp(options: BuildAppOptions = {}) {
       token,
       tokenType: "Bearer",
       expiresAt: expiresAt.toISOString(),
-      user: { id: user.id, email: user.email, firstName: user.firstName, lastName: user.lastName, role: user.role }
+      user: {
+        id: user.id,
+        email: user.email,
+        firstName: user.firstName,
+        lastName: user.lastName,
+        role: user.role,
+        studentNumber: user.student?.studentNumber ?? null,
+        programme: user.student?.programme ?? null,
+        studyLevel: user.student?.studyLevel ?? null
+      }
     });
   });
 
@@ -129,14 +147,23 @@ export async function buildApp(options: BuildAppOptions = {}) {
     }
     const session = await database.session.findUnique({
       where: { tokenHash: digestToken(token) },
-      include: { user: true }
+      include: { user: { include: { student: true } } }
     });
     if (!session || session.expiresAt <= new Date() || session.user.status !== "ACTIVE") {
       if (session) await database.session.delete({ where: { id: session.id } });
       return reply.code(401).send({ error: "SESSION_EXPIRED", message: "La session a expiré ou le compte est indisponible." });
     }
     return {
-      user: { id: session.user.id, email: session.user.email, firstName: session.user.firstName, lastName: session.user.lastName, role: session.user.role },
+      user: {
+        id: session.user.id,
+        email: session.user.email,
+        firstName: session.user.firstName,
+        lastName: session.user.lastName,
+        role: session.user.role,
+        studentNumber: session.user.student?.studentNumber ?? null,
+        programme: session.user.student?.programme ?? null,
+        studyLevel: session.user.student?.studyLevel ?? null
+      },
       expiresAt: session.expiresAt.toISOString()
     };
   });
