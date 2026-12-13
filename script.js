@@ -27,9 +27,12 @@ function showToast(message) {
   }, 3000);
 }
 
-function navigate(viewName) {
+function navigate(viewName, options = {}) {
   const target = document.getElementById(viewName);
-  if (!target) return;
+  if (!target || !titles[viewName]) return;
+
+  const currentView = document.querySelector(".view.active")?.id;
+  if (currentView === viewName) return;
 
   views.forEach(view => view.classList.remove("active"));
   target.classList.add("active");
@@ -44,8 +47,15 @@ function navigate(viewName) {
     }
   });
 
-  pageTitle.textContent = titles[viewName] || "ESTIM CONNECT";
-  window.scrollTo({ top: 0, behavior: "smooth" });
+  pageTitle.textContent = titles[viewName];
+  if (options.updateHistory !== false) {
+    window.history.pushState({ view: viewName }, "", "#" + viewName);
+  }
+
+  window.scrollTo({
+    top: 0,
+    behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"
+  });
 }
 
 navButtons.forEach(button => {
@@ -53,6 +63,24 @@ navButtons.forEach(button => {
     navigate(button.dataset.view);
   });
 });
+
+// Le bouton Retour du navigateur ou d'Android retrouve l'écran précédent.
+window.addEventListener("popstate", () => {
+  const requestedView = window.location.hash.replace("#", "");
+  navigate(titles[requestedView] ? requestedView : "accueil", { updateHistory: false });
+});
+
+// Ouvrir directement l'écran indiqué dans l'adresse, si celui-ci existe.
+const initialView = window.location.hash.replace("#", "");
+if (titles[initialView]) {
+  navigate(initialView, { updateHistory: false });
+} else {
+  document.querySelectorAll(".nav-btn").forEach(button => {
+    if (button.dataset.view === "accueil") {
+      button.setAttribute("aria-current", "page");
+    }
+  });
+}
 
 // Inscription de démonstration
 document.getElementById("register-form").addEventListener("submit", function(event) {
