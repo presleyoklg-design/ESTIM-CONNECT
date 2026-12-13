@@ -14,7 +14,7 @@ const envSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   PORT: z.coerce.number().int().positive().default(4000),
   HOST: z.string().default("0.0.0.0"),
-  FRONTEND_ORIGIN: z.string().url().default("http://localhost:5500"),
+  FRONTEND_ORIGINS: z.string().default("http://localhost:5500,https://estim-connect-preview.onrender.com,https://presleyoklg-design.github.io"),
   DATABASE_URL: z.string().url().optional()
 });
 const env = envSchema.parse(process.env);
