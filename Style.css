@@ -1102,6 +1102,22 @@ footer {
 }
 
 @media (max-width: 650px) {
+  .dashboard-view .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+  }
+
+  .dashboard-view .stat-card {
+    align-items: center;
+    text-align: center;
+  }
+
+  .dashboard-view .stat-icon {
+    margin-left: auto;
+    margin-right: auto;
+  }
+
   .dashboard-view .welcome {
     min-height: 0;
     padding: 25px 20px 27px;
@@ -1154,11 +1170,12 @@ footer {
 
 @media (max-width: 360px) {
   .dashboard-view .stats-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .dashboard-view .stat-card {
-    min-height: 112px;
+    min-height: 132px;
+    padding: 12px 9px;
   }
 }
 
