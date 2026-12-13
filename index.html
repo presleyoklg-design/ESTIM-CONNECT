@@ -506,7 +506,16 @@
               <div class="workspace-memory-actions"><button class="workspace-action" data-workspace-save="memoire">Enregistrer le brouillon</button><span class="workspace-status" id="workspace-memory-status" aria-live="polite">Modèle indicatif à faire valider par votre encadreur.</span></div>
             </section>
           </div>
-          <div class="workspace-collab-note"><strong>Enregistrement partagé activé pour les espaces et documents.</strong><p>Les membres autorisés peuvent retrouver les documents enregistrés sur le serveur. Les invitations par lien sécurisé et la gestion des membres sont disponibles. Les commentaires partagés et les mises à jour en temps réel restent à développer : actualisez l’espace pour voir les changements des autres membres.</p></div>
+          <section class="workspace-comments-panel" aria-label="Commentaires du document">
+            <div class="workspace-comments-heading"><div><strong>Discussion du document</strong><p>Échangez avec les membres directement sous le document.</p></div><button type="button" class="workspace-action" id="workspace-comments-refresh">Actualiser</button></div>
+            <div id="workspace-comments-list" class="workspace-comments-list"><p class="workspace-empty">Ouvrez un document enregistré pour afficher les commentaires.</p></div>
+            <form id="workspace-comment-form" class="workspace-comment-form">
+              <textarea id="workspace-comment-input" maxlength="5000" rows="3" required placeholder="Écrivez un commentaire ou une remarque…"></textarea>
+              <button type="submit" class="workspace-action">Publier le commentaire</button>
+            </form>
+            <p id="workspace-comment-status" class="workspace-status" role="status" aria-live="polite">Les commentaires se mettent à jour automatiquement.</p>
+          </section>
+          <div class="workspace-collab-note"><strong>Collaboration partagée activée.</strong><p>Les commentaires sont partagés entre les membres. L’application vérifie régulièrement les nouvelles discussions et les versions du document. Pour éviter d’écraser le travail d’un autre membre, rechargez le document si une nouvelle version est signalée.</p></div>
         </section>
 
         <section class="view" id="profil" aria-label="Profil étudiant">
