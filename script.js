@@ -11,7 +11,8 @@ const titles = {
   emploi: "Emploi du temps",
   annonces: "Annonces",
   documents: "Documents",
-  profil: "Mon profil"
+  profil: "Mon profil",
+  resultats: "Résultats", assiduite: "Assiduité", finances: "Finances", cours: "Mes cours", travaux: "Travaux", messages: "Communication", enseignant: "Espace enseignant", administration: "Administration", candidat: "Espace candidat", alumni: "Espace alumni", parametres: "Préférences"
 };
 
 let student = null;
@@ -101,7 +102,8 @@ document.getElementById("register-form").addEventListener("submit", function(eve
     email: data.get("email"),
     matricule: data.get("matricule") || "Non renseigné",
     filiere: data.get("filiere"),
-    niveau: data.get("niveau")
+    niveau: data.get("niveau"),
+    role: data.get("role") || "etudiant"
   };
 
   // Aucun mot de passe n'est enregistré.
@@ -119,7 +121,7 @@ document.getElementById("login-form").addEventListener("submit", function(event)
   const data = new FormData(this);
   const email = data.get("email");
 
-  if (student && student.email === email) {
+  if (student && (student.email === email || student.matricule === email)) {
     updateProfile();
     showToast("Profil de démonstration retrouvé. Connexion non sécurisée.");
     navigate("accueil");
