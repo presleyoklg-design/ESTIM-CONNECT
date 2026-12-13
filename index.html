@@ -26,11 +26,11 @@
 
       <p class="menu-label">MENU PRINCIPAL</p>
       <nav class="side-nav" aria-label="Navigation principale">
-        <button class="nav-btn active" data-view="accueil">⌂ <span>Tableau de bord</span></button>
-        <button class="nav-btn" data-view="emploi">▦ <span>Emploi du temps</span></button>
-        <button class="nav-btn" data-view="annonces">▤ <span>Annonces</span></button>
-        <button class="nav-btn" data-view="documents">▧ <span>Documents</span></button>
-        <button class="nav-btn" data-view="profil">◎ <span>Mon profil</span></button>
+        <button class="nav-btn active" data-view="accueil"><svg class="ui-icon ui-icon-home" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7"/><path d="M5 9v11h14V9"/><path d="M9 20v-6h6v6"/></svg> <span>Tableau de bord</span></button>
+        <button class="nav-btn" data-view="emploi"><svg class="ui-icon ui-icon-calendar" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg> <span>Emploi du temps</span></button>
+        <button class="nav-btn" data-view="annonces"><svg class="ui-icon ui-icon-megaphone" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 18-5v12L3 13z"/><path d="M11 15.2 13 21H9l-2-7.1M21 10v4"/></svg> <span>Annonces</span></button>
+        <button class="nav-btn" data-view="documents"><svg class="ui-icon ui-icon-file" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8"/></svg> <span>Documents</span></button>
+        <button class="nav-btn" data-view="profil"><svg class="ui-icon ui-icon-user" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg> <span>Mon profil</span></button>
       </nav>
 
       <div class="sidebar-bottom">
@@ -50,7 +50,7 @@
           <h1 id="page-title">Tableau de bord</h1>
         </div>
         <div class="top-actions">
-          <button class="notification" id="notification-btn" aria-label="Notifications">♧</button>
+          <button class="notification" id="notification-btn" aria-label="Notifications"><svg class="ui-icon ui-icon-bell" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg></button>
           <button class="profile-mini" id="profile-mini" data-view="profil" aria-label="Ouvrir mon profil">É</button>
         </div>
       </header>
@@ -88,28 +88,28 @@
   <div class="stats-grid" aria-label="Accès rapides aux services étudiants">
 
     <button class="stat-card" data-view="emploi">
-      <span class="stat-icon green" aria-hidden="true">▦</span>
+      <span class="stat-icon green" aria-hidden="true"><svg class="ui-icon ui-icon-calendar" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg></span>
       <strong>Emploi du temps</strong>
       <small>Vos cours et horaires</small>
       <span class="card-arrow">→</span>
     </button>
 
     <button class="stat-card" data-view="annonces">
-      <span class="stat-icon gold" aria-hidden="true">▤</span>
+      <span class="stat-icon gold" aria-hidden="true"><svg class="ui-icon ui-icon-megaphone" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 18-5v12L3 13z"/><path d="M11 15.2 13 21H9l-2-7.1M21 10v4"/></svg></span>
       <strong>Actualités</strong>
       <small>Annonces de l'établissement</small>
       <span class="card-arrow">→</span>
     </button>
 
     <button class="stat-card" data-view="documents">
-      <span class="stat-icon blue" aria-hidden="true">▧</span>
+      <span class="stat-icon blue" aria-hidden="true"><svg class="ui-icon ui-icon-file" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8"/></svg></span>
       <strong>Documents</strong>
       <small>Ressources et supports</small>
       <span class="card-arrow">→</span>
     </button>
 
     <button class="stat-card" data-view="profil">
-      <span class="stat-icon purple" aria-hidden="true">◎</span>
+      <span class="stat-icon purple" aria-hidden="true"><svg class="ui-icon ui-icon-user" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span>
       <strong>Mon profil</strong>
       <small>Mes informations personnelles</small>
       <span class="card-arrow">→</span>
@@ -128,7 +128,7 @@
   </div>
 
   <div class="notice-card">
-    <span class="notice-icon">i</span>
+    <span class="notice-icon"><svg class="ui-icon ui-icon-info" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg></span>
     <div>
       <strong>Votre espace étudiant</strong>
       <p>
@@ -147,7 +147,7 @@
   </div>
 
   <div class="notice-card">
-    <span class="notice-icon">?</span>
+    <span class="notice-icon"><svg class="ui-icon ui-icon-help" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.6 9a2.5 2.5 0 1 1 4.3 1.7c-1.1 1-1.9 1.3-1.9 2.8M12 17h.01"/></svg></span>
     <div>
       <strong>Consultez votre profil</strong>
       <p>
@@ -448,9 +448,9 @@
             </div>
           </div>
           <div class="profile-info profile-details-grid">
-            <div><span class="profile-detail-icon" aria-hidden="true">▤</span><small>Filière</small><strong id="profile-filiere">Non renseignée</strong></div>
-            <div><span class="profile-detail-icon" aria-hidden="true">▦</span><small>Niveau d'études</small><strong id="profile-niveau">Non renseigné</strong></div>
-            <div><span class="profile-detail-icon" aria-hidden="true">№</span><small>Matricule</small><strong id="profile-matricule">Non renseigné</strong></div>
+            <div><span class="profile-detail-icon" aria-hidden="true"><svg class="ui-icon ui-icon-megaphone" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 18-5v12L3 13z"/><path d="M11 15.2 13 21H9l-2-7.1M21 10v4"/></svg></span><small>Filière</small><strong id="profile-filiere">Non renseignée</strong></div>
+            <div><span class="profile-detail-icon" aria-hidden="true"><svg class="ui-icon ui-icon-calendar" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg></span><small>Niveau d'études</small><strong id="profile-niveau">Non renseigné</strong></div>
+            <div><span class="profile-detail-icon" aria-hidden="true"><svg class="ui-icon ui-icon-id" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="11" r="2"/><path d="M5.5 16a3 3 0 0 1 6 0M14 10h4M14 14h4"/></svg></span><small>Matricule</small><strong id="profile-matricule">Non renseigné</strong></div>
           </div>
 
           <div class="profile-account-actions">
@@ -468,11 +468,11 @@
   </div>
 
   <nav class="mobile-nav" aria-label="Navigation mobile">
-    <button class="nav-btn active" data-view="accueil">⌂<small>Accueil</small></button>
-    <button class="nav-btn" data-view="emploi">▦<small>Cours</small></button>
-    <button class="nav-btn" data-view="annonces">▤<small>Infos</small></button>
-    <button class="nav-btn" data-view="documents">▧<small>Docs</small></button>
-    <button class="nav-btn" data-view="profil">◎<small>Profil</small></button>
+    <button class="nav-btn active" data-view="accueil"><svg class="ui-icon ui-icon-home" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7"/><path d="M5 9v11h14V9"/><path d="M9 20v-6h6v6"/></svg><small>Accueil</small></button>
+    <button class="nav-btn" data-view="emploi"><svg class="ui-icon ui-icon-calendar" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg><small>Cours</small></button>
+    <button class="nav-btn" data-view="annonces"><svg class="ui-icon ui-icon-megaphone" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 18-5v12L3 13z"/><path d="M11 15.2 13 21H9l-2-7.1M21 10v4"/></svg><small>Infos</small></button>
+    <button class="nav-btn" data-view="documents"><svg class="ui-icon ui-icon-file" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8"/></svg><small>Docs</small></button>
+    <button class="nav-btn" data-view="profil"><svg class="ui-icon ui-icon-user" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><small>Profil</small></button>
   </nav>
 
   <div id="toast" class="toast" role="status" aria-live="polite" aria-atomic="true"></div>
