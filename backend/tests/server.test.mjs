@@ -185,6 +185,50 @@ test("POST /api/workspaces refuse une requête sans session", async () => {
   }
 });
 
+test("GET /api/workspaces/:id/documents/:documentId/comments exige une session authentifiée", async () => {
+  const database = {
+    session: { findUnique: async () => null, delete: async () => {} },
+    workspaceMember: { findUnique: async () => { throw new Error("ne doit pas être appelé"); } },
+    workspaceComment: { findMany: async () => { throw new Error("ne doit pas être appelé"); } },
+    $disconnect: async () => {}
+  };
+  const commentsApp = await buildApp({ database });
+  try {
+    const response = await commentsApp.inject({
+      method: "GET",
+      url: "/api/workspaces/workspace-1/documents/document-1/comments",
+      headers: { authorization: "Bearer " + "f".repeat(43) }
+    });
+    assert.equal(response.statusCode, 401);
+    assert.equal(response.json().error, "UNAUTHENTICATED");
+  } finally {
+    await commentsApp.close();
+  }
+});
+
+test("POST /api/workspaces/:id/documents/:documentId/comments exige une session authentifiée", async () => {
+  const database = {
+    session: { findUnique: async () => null, delete: async () => {} },
+    workspaceMember: { findUnique: async () => { throw new Error("ne doit pas être appelé"); } },
+    workspaceComment: { create: async () => { throw new Error("ne doit pas être appelé"); } },
+    workspaceDocument: { findFirst: async () => { throw new Error("ne doit pas être appelé"); } },
+    $disconnect: async () => {}
+  };
+  const commentsApp = await buildApp({ database });
+  try {
+    const response = await commentsApp.inject({
+      method: "POST",
+      url: "/api/workspaces/workspace-1/documents/document-1/comments",
+      headers: { authorization: "Bearer " + "g".repeat(43) },
+      payload: { body: "Commentaire de test" }
+    });
+    assert.equal(response.statusCode, 401);
+    assert.equal(response.json().error, "UNAUTHENTICATED");
+  } finally {
+    await commentsApp.close();
+  }
+});
+
 test("POST /api/workspaces/:id/invitations exige une session authentifiée", async () => {
   const database = {
     session: { findUnique: async () => null, delete: async () => {} },
