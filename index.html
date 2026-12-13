@@ -25,7 +25,7 @@
       </div>
 
       <p class="menu-label">MENU PRINCIPAL</p>
-      <nav class="side-nav">
+      <nav class="side-nav" aria-label="Navigation principale">
         <button class="nav-btn active" data-view="accueil">⌂ <span>Tableau de bord</span></button>
         <button class="nav-btn" data-view="emploi">▦ <span>Emploi du temps</span></button>
         <button class="nav-btn" data-view="annonces">▤ <span>Annonces</span></button>
@@ -349,14 +349,15 @@
     </main>
   </div>
 
-  <nav class="mobile-nav">
+  <nav class="mobile-nav" aria-label="Navigation mobile">
     <button class="nav-btn active" data-view="accueil">⌂<small>Accueil</small></button>
     <button class="nav-btn" data-view="emploi">▦<small>Cours</small></button>
     <button class="nav-btn" data-view="annonces">▤<small>Infos</small></button>
+    <button class="nav-btn" data-view="documents">▧<small>Docs</small></button>
     <button class="nav-btn" data-view="profil">◎<small>Profil</small></button>
   </nav>
 
-  <div id="toast" class="toast" role="status"></div>
+  <div id="toast" class="toast" role="status" aria-live="polite" aria-atomic="true"></div>
   <script>
     if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
       window.addEventListener("load", () => {
