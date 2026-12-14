@@ -386,6 +386,7 @@ model Notification {
   title     String
   body      String
   type      String   @default("INFO")
+  category  String   @default("administrative")
   readAt    DateTime?
   createdAt DateTime @default(now())
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
