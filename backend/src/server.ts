@@ -264,7 +264,7 @@ export async function buildApp(options: BuildAppOptions = {}) {
       where: { userId: user.id },
       orderBy: { createdAt: "desc" },
       take: 50,
-      select: { id: true, title: true, body: true, type: true, readAt: true, createdAt: true }
+      select: { id: true, title: true, body: true, type: true, category: true, readAt: true, createdAt: true }
     });
     return { notifications, unreadCount: notifications.filter(item => !item.readAt).length };
   });
@@ -305,6 +305,7 @@ export async function buildApp(options: BuildAppOptions = {}) {
       title: z.string().trim().min(3).max(160),
       body: z.string().trim().min(1).max(4000),
       type: z.enum(["INFO", "SUCCESS", "WARNING", "URGENT"]).default("INFO"),
+      category: z.enum(["academic", "administrative", "personal", "urgent"]).default("administrative"),
       targetRole: z.enum(["STUDENT", "TEACHER", "ADMIN", "SUPER_ADMIN"]).optional()
     }).safeParse(request.body);
     if (!input.success) return reply.code(400).send({ error: "INVALID_REQUEST", message: "Titre, contenu ou destinataires invalides." });
@@ -318,7 +319,8 @@ export async function buildApp(options: BuildAppOptions = {}) {
         userId: recipient.id,
         title: input.data.title,
         body: input.data.body,
-        type: input.data.type
+        type: input.data.type,
+        category: input.data.category
       }))
     });
     return reply.code(201).send({ createdCount: created.count });
