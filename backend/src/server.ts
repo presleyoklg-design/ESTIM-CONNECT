@@ -20,7 +20,7 @@ const envSchema = z.object({
 const env = envSchema.parse(process.env);
 
 type DatabaseClient = Pick<PrismaClient, "$queryRawUnsafe" | "$disconnect"> &
-  Partial<Pick<PrismaClient, "user" | "session" | "workspace" | "workspaceMember" | "workspaceInvitation" | "workspaceDocument" | "workspaceRevision" | "workspaceComment" | "course" | "classSession" | "enrolment" | "student" | "courseLesson" | "courseResource" | "courseQuiz" | "quizAttempt" | "lessonProgress">>;
+  Partial<Pick<PrismaClient, "user" | "session" | "workspace" | "workspaceMember" | "workspaceInvitation" | "workspaceDocument" | "workspaceRevision" | "workspaceComment" | "course" | "classSession" | "enrolment" | "student" | "courseLesson" | "courseResource" | "courseQuiz" | "quizAttempt" | "lessonProgress" | "notification">>;
 type BuildAppOptions = { database?: DatabaseClient | null };
 
 const SESSION_DURATION_MS = 12 * 60 * 60 * 1000;
@@ -197,6 +197,75 @@ export async function buildApp(options: BuildAppOptions = {}) {
     }
     return session.user;
   };
+
+  // Notifications personnelles — lecture, acquittement et diffusion administrative.
+  app.get("/api/notifications", async (request, reply) => {
+    if (!database?.notification) return reply.code(503).send({ error: "NOTIFICATIONS_UNAVAILABLE", message: "Le service de notifications n'est pas encore configuré." });
+    const user = await getAuthenticatedUser(request);
+    if (!user) return reply.code(401).send({ error: "UNAUTHENTICATED" });
+    const notifications = await database.notification.findMany({
+      where: { userId: user.id },
+      orderBy: { createdAt: "desc" },
+      take: 50,
+      select: { id: true, title: true, body: true, type: true, readAt: true, createdAt: true }
+    });
+    return { notifications, unreadCount: notifications.filter(item => !item.readAt).length };
+  });
+
+  app.patch("/api/notifications/:notificationId/read", async (request, reply) => {
+    if (!database?.notification) return reply.code(503).send({ error: "NOTIFICATIONS_UNAVAILABLE" });
+    const user = await getAuthenticatedUser(request);
+    if (!user) return reply.code(401).send({ error: "UNAUTHENTICATED" });
+    const { notificationId } = request.params as { notificationId: string };
+    const changed = await database.notification.updateMany({
+      where: { id: notificationId, userId: user.id, readAt: null },
+      data: { readAt: new Date() }
+    });
+    if (changed.count === 0) {
+      const existing = await database.notification.findFirst({ where: { id: notificationId, userId: user.id }, select: { id: true } });
+      if (!existing) return reply.code(404).send({ error: "NOTIFICATION_NOT_FOUND" });
+    }
+    return { success: true };
+  });
+
+  app.patch("/api/notifications/read-all", async (request, reply) => {
+    if (!database?.notification) return reply.code(503).send({ error: "NOTIFICATIONS_UNAVAILABLE" });
+    const user = await getAuthenticatedUser(request);
+    if (!user) return reply.code(401).send({ error: "UNAUTHENTICATED" });
+    const result = await database.notification.updateMany({
+      where: { userId: user.id, readAt: null },
+      data: { readAt: new Date() }
+    });
+    return { success: true, updatedCount: result.count };
+  });
+
+  app.post("/api/notifications", async (request, reply) => {
+    if (!database?.notification || !database.user) return reply.code(503).send({ error: "NOTIFICATIONS_UNAVAILABLE" });
+    const user = await getAuthenticatedUser(request);
+    if (!user) return reply.code(401).send({ error: "UNAUTHENTICATED" });
+    if (!["ADMIN", "SUPER_ADMIN"].includes(user.role)) return reply.code(403).send({ error: "INSUFFICIENT_PERMISSIONS" });
+    const input = z.object({
+      title: z.string().trim().min(3).max(160),
+      body: z.string().trim().min(1).max(4000),
+      type: z.enum(["INFO", "SUCCESS", "WARNING", "URGENT"]).default("INFO"),
+      targetRole: z.enum(["STUDENT", "TEACHER", "ADMIN", "SUPER_ADMIN"]).optional()
+    }).safeParse(request.body);
+    if (!input.success) return reply.code(400).send({ error: "INVALID_REQUEST", message: "Titre, contenu ou destinataires invalides." });
+    const recipients = await database.user.findMany({
+      where: { status: "ACTIVE", ...(input.data.targetRole ? { role: input.data.targetRole } : {}) },
+      select: { id: true }
+    });
+    if (!recipients.length) return reply.code(200).send({ createdCount: 0 });
+    const created = await database.notification.createMany({
+      data: recipients.map(recipient => ({
+        userId: recipient.id,
+        title: input.data.title,
+        body: input.data.body,
+        type: input.data.type
+      }))
+    });
+    return reply.code(201).send({ createdCount: created.count });
+  });
 
   // ESTIM LEARNING — cours et séances réels, protégés par la session.
   app.get("/api/learning/courses", async (request, reply) => {
