@@ -20,7 +20,7 @@ const envSchema = z.object({
 const env = envSchema.parse(process.env);
 
 type DatabaseClient = Pick<PrismaClient, "$queryRawUnsafe" | "$disconnect"> &
-  Partial<Pick<PrismaClient, "user" | "session" | "workspace" | "workspaceMember" | "workspaceInvitation" | "workspaceDocument" | "workspaceRevision" | "workspaceComment" | "course" | "classSession" | "enrolment" | "student" | "courseLesson" | "courseResource" | "courseQuiz" | "quizAttempt" | "lessonProgress" | "notification">>;
+  Partial<Pick<PrismaClient, "user" | "session" | "workspace" | "workspaceMember" | "workspaceInvitation" | "workspaceDocument" | "workspaceRevision" | "workspaceComment" | "course" | "classSession" | "enrolment" | "student" | "courseLesson" | "courseResource" | "courseQuiz" | "quizAttempt" | "lessonProgress" | "notification" | "userPreference">>;
 type BuildAppOptions = { database?: DatabaseClient | null };
 
 const SESSION_DURATION_MS = 12 * 60 * 60 * 1000;
@@ -197,6 +197,63 @@ export async function buildApp(options: BuildAppOptions = {}) {
     }
     return session.user;
   };
+
+  // Préférences personnelles persistantes — chaque compte ne lit et ne modifie que les siennes.
+  app.get("/api/preferences", async (request, reply) => {
+    if (!database?.userPreference) return reply.code(503).send({ error: "PREFERENCES_UNAVAILABLE", message: "Le service de préférences n'est pas encore configuré." });
+    const user = await getAuthenticatedUser(request);
+    if (!user) return reply.code(401).send({ error: "UNAUTHENTICATED" });
+    const saved = await database.userPreference.findUnique({ where: { userId: user.id } });
+    const defaults = {
+      theme: "system",
+      layout: "comfortable",
+      notificationCategories: { academic: true, administrative: true, personal: true, urgent: true },
+      shortcuts: ["emploi", "annonces", "documents", "cours"]
+    };
+    if (!saved) return defaults;
+    let notificationCategories = defaults.notificationCategories;
+    let shortcuts = defaults.shortcuts;
+    try { notificationCategories = { ...defaults.notificationCategories, ...JSON.parse(saved.notificationCategories) }; } catch {}
+    try { shortcuts = JSON.parse(saved.shortcuts); } catch {}
+    return { theme: saved.theme, layout: saved.layout, notificationCategories, shortcuts, updatedAt: saved.updatedAt };
+  });
+
+  app.patch("/api/preferences", async (request, reply) => {
+    if (!database?.userPreference) return reply.code(503).send({ error: "PREFERENCES_UNAVAILABLE" });
+    const user = await getAuthenticatedUser(request);
+    if (!user) return reply.code(401).send({ error: "UNAUTHENTICATED" });
+    const input = z.object({
+      theme: z.enum(["system", "light", "dark"]).optional(),
+      layout: z.enum(["comfortable", "compact"]).optional(),
+      notificationCategories: z.object({
+        academic: z.boolean().optional(),
+        administrative: z.boolean().optional(),
+        personal: z.boolean().optional(),
+        urgent: z.boolean().optional()
+      }).strict().optional(),
+      shortcuts: z.array(z.enum(["emploi", "annonces", "documents", "cours", "resultats", "assiduite", "workspace"])).max(7).optional()
+    }).strict().safeParse(request.body);
+    if (!input.success || Object.keys(input.data || {}).length === 0) return reply.code(400).send({ error: "INVALID_PREFERENCES", message: "Préférences invalides ou aucune modification fournie." });
+    const existing = await database.userPreference.findUnique({ where: { userId: user.id } });
+    let currentCategories = { academic: true, administrative: true, personal: true, urgent: true };
+    let currentShortcuts = ["emploi", "annonces", "documents", "cours"];
+    if (existing) {
+      try { currentCategories = { ...currentCategories, ...JSON.parse(existing.notificationCategories) }; } catch {}
+      try { currentShortcuts = JSON.parse(existing.shortcuts); } catch {}
+    }
+    const data = {
+      ...(input.data.theme ? { theme: input.data.theme } : {}),
+      ...(input.data.layout ? { layout: input.data.layout } : {}),
+      ...(input.data.notificationCategories ? { notificationCategories: JSON.stringify({ ...currentCategories, ...input.data.notificationCategories }) } : {}),
+      ...(input.data.shortcuts ? { shortcuts: JSON.stringify(input.data.shortcuts) } : {})
+    };
+    const saved = await database.userPreference.upsert({
+      where: { userId: user.id },
+      create: { userId: user.id, ...data },
+      update: data
+    });
+    return { success: true, theme: saved.theme, layout: saved.layout, notificationCategories: JSON.parse(saved.notificationCategories), shortcuts: JSON.parse(saved.shortcuts), updatedAt: saved.updatedAt };
+  });
 
   // Notifications personnelles — lecture, acquittement et diffusion administrative.
   app.get("/api/notifications", async (request, reply) => {
