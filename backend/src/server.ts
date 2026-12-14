@@ -336,7 +336,7 @@ export async function buildApp(options: BuildAppOptions = {}) {
   });
 
   app.post("/api/learning/quizzes/:quizId/attempts", async (request, reply) => {
-    if (!database?.courseQuiz || !database.quizAttempt || !database.student) return reply.code(503).send({ error: "LEARNING_UNAVAILABLE" });
+    if (!database?.courseQuiz || !database.quizAttempt || !database.student || !database.enrolment) return reply.code(503).send({ error: "LEARNING_UNAVAILABLE" });
     const user = await getAuthenticatedUser(request);
     if (!user) return reply.code(401).send({ error: "UNAUTHENTICATED" });
     if (user.role !== "STUDENT") return reply.code(403).send({ error: "STUDENT_ONLY" });
