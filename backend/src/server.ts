@@ -20,7 +20,7 @@ const envSchema = z.object({
 const env = envSchema.parse(process.env);
 
 type DatabaseClient = Pick<PrismaClient, "$queryRawUnsafe" | "$disconnect"> &
-  Partial<Pick<PrismaClient, "user" | "session" | "workspace" | "workspaceMember" | "workspaceInvitation" | "workspaceDocument" | "workspaceRevision" | "workspaceComment">>;
+  Partial<Pick<PrismaClient, "user" | "session" | "workspace" | "workspaceMember" | "workspaceInvitation" | "workspaceDocument" | "workspaceRevision" | "workspaceComment" | "course" | "classSession" | "enrolment" | "student">>;
 type BuildAppOptions = { database?: DatabaseClient | null };
 
 const SESSION_DURATION_MS = 12 * 60 * 60 * 1000;
@@ -197,6 +197,83 @@ export async function buildApp(options: BuildAppOptions = {}) {
     }
     return session.user;
   };
+
+  // ESTIM LEARNING — cours et séances réels, protégés par la session.
+  app.get("/api/learning/courses", async (request, reply) => {
+    if (!database?.course || !database.enrolment || !database.student) return reply.code(503).send({ error: "LEARNING_UNAVAILABLE", message: "Le service pédagogique n'est pas configuré." });
+    const user = await getAuthenticatedUser(request);
+    if (!user) return reply.code(401).send({ error: "UNAUTHENTICATED" });
+    const query = request.query as { view?: string };
+    const where: Prisma.CourseWhereInput = user.role === "TEACHER"
+      ? { teacherId: user.id }
+      : user.role === "ADMIN" || user.role === "SUPER_ADMIN"
+        ? {}
+        : { enrolments: { some: { student: { userId: user.id } } } };
+    const courses = await database.course.findMany({
+      where,
+      orderBy: { title: "asc" },
+      include: { teacher: { select: { firstName: true, lastName: true } }, _count: { select: { enrolments: true, sessions: true } } }
+    });
+    return { courses, role: user.role };
+  });
+
+  app.get("/api/learning/courses/:courseId", async (request, reply) => {
+    if (!database?.course || !database.classSession || !database.enrolment) return reply.code(503).send({ error: "LEARNING_UNAVAILABLE" });
+    const user = await getAuthenticatedUser(request);
+    if (!user) return reply.code(401).send({ error: "UNAUTHENTICATED" });
+    const { courseId } = request.params as { courseId: string };
+    const course = await database.course.findFirst({
+      where: { id: courseId },
+      include: {
+        teacher: { select: { firstName: true, lastName: true } },
+        sessions: { orderBy: { startsAt: "asc" } }
+      }
+    });
+    if (!course) return reply.code(404).send({ error: "COURSE_NOT_FOUND" });
+    const isTeacher = course.teacherId === user.id;
+    const isAdmin = user.role === "ADMIN" || user.role === "SUPER_ADMIN";
+    const isEnrolled = user.role === "STUDENT" && database.student
+      ? Boolean(await database.enrolment.findFirst({ where: { courseId, student: { userId: user.id } }, select: { id: true } }))
+      : false;
+    if (!isTeacher && !isAdmin && !isEnrolled) return reply.code(403).send({ error: "COURSE_ACCESS_DENIED" });
+    return { course };
+  });
+
+  app.post("/api/learning/courses", async (request, reply) => {
+    if (!database?.course) return reply.code(503).send({ error: "LEARNING_UNAVAILABLE" });
+    const user = await getAuthenticatedUser(request);
+    if (!user) return reply.code(401).send({ error: "UNAUTHENTICATED" });
+    if (!["TEACHER", "ADMIN", "SUPER_ADMIN"].includes(user.role)) return reply.code(403).send({ error: "INSUFFICIENT_PERMISSIONS" });
+    const input = z.object({
+      title: z.string().trim().min(3).max(160),
+      code: z.string().trim().max(32).optional(),
+      description: z.string().trim().max(4000).optional(),
+      programme: z.string().trim().max(120).optional(),
+      studyLevel: z.string().trim().max(80).optional()
+    }).safeParse(request.body);
+    if (!input.success) return reply.code(400).send({ error: "INVALID_REQUEST" });
+    const course = await database.course.create({ data: { ...input.data, teacherId: user.role === "TEACHER" ? user.id : undefined } });
+    return reply.code(201).send({ course });
+  });
+
+  app.post("/api/learning/courses/:courseId/sessions", async (request, reply) => {
+    if (!database?.course || !database.classSession) return reply.code(503).send({ error: "LEARNING_UNAVAILABLE" });
+    const user = await getAuthenticatedUser(request);
+    if (!user) return reply.code(401).send({ error: "UNAUTHENTICATED" });
+    const { courseId } = request.params as { courseId: string };
+    const course = await database.course.findUnique({ where: { id: courseId }, select: { id: true, teacherId: true } });
+    if (!course) return reply.code(404).send({ error: "COURSE_NOT_FOUND" });
+    if (course.teacherId !== user.id && !["ADMIN", "SUPER_ADMIN"].includes(user.role)) return reply.code(403).send({ error: "INSUFFICIENT_PERMISSIONS" });
+    const input = z.object({
+      startsAt: z.string().datetime(),
+      endsAt: z.string().datetime(),
+      room: z.string().trim().max(500).optional(),
+      notes: z.string().trim().max(2000).optional()
+    }).refine(v => new Date(v.endsAt) > new Date(v.startsAt)).safeParse(request.body);
+    if (!input.success) return reply.code(400).send({ error: "INVALID_SESSION" });
+    const session = await database.classSession.create({ data: { courseId, ...input.data, startsAt: new Date(input.data.startsAt), endsAt: new Date(input.data.endsAt) } });
+    return reply.code(201).send({ session });
+  });
 
   app.get("/api/workspaces", async (request, reply) => {
     if (!database?.workspace) return reply.code(503).send({ error: "WORKSPACE_UNAVAILABLE" });
