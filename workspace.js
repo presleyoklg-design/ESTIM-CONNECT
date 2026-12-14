@@ -454,6 +454,34 @@ async function loadWorkspaceMembers() {
         role.textContent = ({ OWNER: "Propriétaire", EDITOR: "Modification", COMMENTER: "Commentaire", VIEWER: "Lecture seule" })[member.role] || member.role;
         item.append(name, email, role);
         if (result.canManage && member.role !== "OWNER") {
+          const rolePicker = document.createElement("select");
+          rolePicker.className = "workspace-role-picker";
+          rolePicker.setAttribute("aria-label", "Rôle de " + (name.textContent || "ce membre"));
+          [
+            ["EDITOR", "Modification"],
+            ["COMMENTER", "Commentaire"],
+            ["VIEWER", "Lecture seule"]
+          ].forEach(([value, label]) => rolePicker.add(new Option(label, value)));
+          rolePicker.value = member.role;
+          const saveRole = document.createElement("button");
+          saveRole.type = "button";
+          saveRole.className = "workspace-action workspace-action-secondary";
+          saveRole.textContent = "Modifier le rôle";
+          saveRole.addEventListener("click", async () => {
+            saveRole.disabled = true;
+            try {
+              await apiRequest("/api/workspaces/" + encodeURIComponent(activeWorkspaceId) + "/members/" + encodeURIComponent(member.id), {
+                method: "PATCH",
+                body: JSON.stringify({ role: rolePicker.value })
+              });
+              status("Rôle du membre mis à jour.", $("workspace-invite-status"));
+              await loadWorkspaceMembers();
+            } catch (error) {
+              status(error instanceof Error ? error.message : "Impossible de modifier le rôle.", $("workspace-invite-status"));
+              saveRole.disabled = false;
+            }
+          });
+          item.append(rolePicker, saveRole);
           const remove = document.createElement("button");
           remove.type = "button";
           remove.className = "workspace-action workspace-action-secondary";
