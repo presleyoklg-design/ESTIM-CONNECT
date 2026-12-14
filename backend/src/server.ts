@@ -20,7 +20,7 @@ const envSchema = z.object({
 const env = envSchema.parse(process.env);
 
 type DatabaseClient = Pick<PrismaClient, "$queryRawUnsafe" | "$disconnect"> &
-  Partial<Pick<PrismaClient, "user" | "session" | "workspace" | "workspaceMember" | "workspaceInvitation" | "workspaceDocument" | "workspaceRevision" | "workspaceComment" | "course" | "classSession" | "enrolment" | "student">>;
+  Partial<Pick<PrismaClient, "user" | "session" | "workspace" | "workspaceMember" | "workspaceInvitation" | "workspaceDocument" | "workspaceRevision" | "workspaceComment" | "course" | "classSession" | "enrolment" | "student" | "courseLesson" | "courseResource" | "courseQuiz" | "quizAttempt">>;
 type BuildAppOptions = { database?: DatabaseClient | null };
 
 const SESSION_DURATION_MS = 12 * 60 * 60 * 1000;
@@ -226,7 +226,10 @@ export async function buildApp(options: BuildAppOptions = {}) {
       where: { id: courseId },
       include: {
         teacher: { select: { firstName: true, lastName: true } },
-        sessions: { orderBy: { startsAt: "asc" } }
+        sessions: { orderBy: { startsAt: "asc" } },
+        lessons: { where: { published: true }, orderBy: { position: "asc" } },
+        resources: { orderBy: { createdAt: "desc" } },
+        quizzes: { where: { published: true }, select: { id: true, title: true, createdAt: true } }
       }
     });
     if (!course) return reply.code(404).send({ error: "COURSE_NOT_FOUND" });
@@ -273,6 +276,83 @@ export async function buildApp(options: BuildAppOptions = {}) {
     if (!input.success) return reply.code(400).send({ error: "INVALID_SESSION" });
     const session = await database.classSession.create({ data: { courseId, ...input.data, startsAt: new Date(input.data.startsAt), endsAt: new Date(input.data.endsAt) } });
     return reply.code(201).send({ session });
+  });
+
+  // Course content: teacher-owned publication, enrolled-student reading.
+  app.post("/api/learning/courses/:courseId/lessons", async (request, reply) => {
+    if (!database?.course || !database.courseLesson) return reply.code(503).send({ error: "LEARNING_UNAVAILABLE" });
+    const user = await getAuthenticatedUser(request);
+    if (!user) return reply.code(401).send({ error: "UNAUTHENTICATED" });
+    const { courseId } = request.params as { courseId: string };
+    const course = await database.course.findUnique({ where: { id: courseId }, select: { id: true, teacherId: true } });
+    if (!course) return reply.code(404).send({ error: "COURSE_NOT_FOUND" });
+    if (course.teacherId !== user.id && !["ADMIN", "SUPER_ADMIN"].includes(user.role)) return reply.code(403).send({ error: "INSUFFICIENT_PERMISSIONS" });
+    const parsed = z.object({ title: z.string().trim().min(2).max(160), description: z.string().trim().max(2000).optional(), videoUrl: z.string().url().max(1000).optional(), content: z.string().max(20000).optional(), position: z.number().int().min(0).max(10000).default(0), published: z.boolean().default(false) }).safeParse(request.body);
+    if (!parsed.success) return reply.code(400).send({ error: "INVALID_LESSON" });
+    const lesson = await database.courseLesson.create({ data: { courseId, ...parsed.data } });
+    return reply.code(201).send({ lesson });
+  });
+
+  app.post("/api/learning/courses/:courseId/resources", async (request, reply) => {
+    if (!database?.course || !database.courseResource) return reply.code(503).send({ error: "LEARNING_UNAVAILABLE" });
+    const user = await getAuthenticatedUser(request);
+    if (!user) return reply.code(401).send({ error: "UNAUTHENTICATED" });
+    const { courseId } = request.params as { courseId: string };
+    const course = await database.course.findUnique({ where: { id: courseId }, select: { id: true, teacherId: true } });
+    if (!course) return reply.code(404).send({ error: "COURSE_NOT_FOUND" });
+    if (course.teacherId !== user.id && !["ADMIN", "SUPER_ADMIN"].includes(user.role)) return reply.code(403).send({ error: "INSUFFICIENT_PERMISSIONS" });
+    const parsed = z.object({ title: z.string().trim().min(2).max(160), description: z.string().trim().max(2000).optional(), resourceUrl: z.string().url().max(1000), mimeType: z.string().max(120).optional() }).safeParse(request.body);
+    if (!parsed.success) return reply.code(400).send({ error: "INVALID_RESOURCE" });
+    const resource = await database.courseResource.create({ data: { courseId, ...parsed.data } });
+    return reply.code(201).send({ resource });
+  });
+
+  app.post("/api/learning/courses/:courseId/quizzes", async (request, reply) => {
+    if (!database?.course || !database.courseQuiz) return reply.code(503).send({ error: "LEARNING_UNAVAILABLE" });
+    const user = await getAuthenticatedUser(request);
+    if (!user) return reply.code(401).send({ error: "UNAUTHENTICATED" });
+    const { courseId } = request.params as { courseId: string };
+    const course = await database.course.findUnique({ where: { id: courseId }, select: { id: true, teacherId: true } });
+    if (!course) return reply.code(404).send({ error: "COURSE_NOT_FOUND" });
+    if (course.teacherId !== user.id && !["ADMIN", "SUPER_ADMIN"].includes(user.role)) return reply.code(403).send({ error: "INSUFFICIENT_PERMISSIONS" });
+    const parsed = z.object({ title: z.string().trim().min(2).max(160), published: z.boolean().default(false), questions: z.array(z.object({ prompt: z.string().trim().min(2).max(1000), options: z.array(z.string().trim().min(1).max(300)).min(2).max(6), correctIndex: z.number().int().min(0).max(5) }).refine(q => q.correctIndex < q.options.length)).min(1).max(50) }).safeParse(request.body);
+    if (!parsed.success) return reply.code(400).send({ error: "INVALID_QUIZ" });
+    const quiz = await database.courseQuiz.create({ data: { courseId, ...parsed.data } });
+    return reply.code(201).send({ quiz: { id: quiz.id, title: quiz.title, published: quiz.published } });
+  });
+
+  app.get("/api/learning/quizzes/:quizId", async (request, reply) => {
+    if (!database?.courseQuiz || !database.enrolment) return reply.code(503).send({ error: "LEARNING_UNAVAILABLE" });
+    const user = await getAuthenticatedUser(request);
+    if (!user) return reply.code(401).send({ error: "UNAUTHENTICATED" });
+    const { quizId } = request.params as { quizId: string };
+    const quiz = await database.courseQuiz.findUnique({ where: { id: quizId }, include: { course: { select: { id: true, teacherId: true } } } });
+    if (!quiz) return reply.code(404).send({ error: "QUIZ_NOT_FOUND" });
+    const enrolled = user.role === "STUDENT" && database.student ? Boolean(await database.enrolment.findFirst({ where: { courseId: quiz.courseId, student: { userId: user.id } }, select: { id: true } })) : false;
+    const permitted = quiz.course.teacherId === user.id || ["ADMIN", "SUPER_ADMIN"].includes(user.role) || (enrolled && quiz.published);
+    if (!permitted) return reply.code(403).send({ error: "QUIZ_ACCESS_DENIED" });
+    const questions = Array.isArray(quiz.questions) ? quiz.questions as Array<{prompt:string;options:string[]}> : [];
+    return { quiz: { id: quiz.id, title: quiz.title, questions: questions.map(q => ({ prompt: q.prompt, options: q.options })) } };
+  });
+
+  app.post("/api/learning/quizzes/:quizId/attempts", async (request, reply) => {
+    if (!database?.courseQuiz || !database.quizAttempt || !database.student) return reply.code(503).send({ error: "LEARNING_UNAVAILABLE" });
+    const user = await getAuthenticatedUser(request);
+    if (!user) return reply.code(401).send({ error: "UNAUTHENTICATED" });
+    if (user.role !== "STUDENT") return reply.code(403).send({ error: "STUDENT_ONLY" });
+    const student = await database.student.findUnique({ where: { userId: user.id }, select: { id: true } });
+    if (!student) return reply.code(403).send({ error: "STUDENT_PROFILE_REQUIRED" });
+    const { quizId } = request.params as { quizId: string };
+    const quiz = await database.courseQuiz.findUnique({ where: { id: quizId } });
+    if (!quiz || !quiz.published) return reply.code(404).send({ error: "QUIZ_NOT_AVAILABLE" });
+    const enrolled = await database.enrolment.findFirst({ where: { courseId: quiz.courseId, studentId: student.id }, select: { id: true } });
+    if (!enrolled) return reply.code(403).send({ error: "COURSE_ACCESS_DENIED" });
+    const questions = Array.isArray(quiz.questions) ? quiz.questions as Array<{prompt:string;options:string[];correctIndex:number}> : [];
+    const parsed = z.object({ answers: z.array(z.number().int().min(0).max(5)).length(questions.length) }).safeParse(request.body);
+    if (!parsed.success) return reply.code(400).send({ error: "INVALID_ANSWERS" });
+    const score = questions.reduce((sum, question, index) => sum + (parsed.data.answers[index] === question.correctIndex ? 1 : 0), 0);
+    const attempt = await database.quizAttempt.create({ data: { quizId, studentId: student.id, answers: parsed.data.answers, score, total: questions.length } });
+    return reply.code(201).send({ attempt: { id: attempt.id, score, total: questions.length, submittedAt: attempt.submittedAt } });
   });
 
   app.get("/api/workspaces", async (request, reply) => {
