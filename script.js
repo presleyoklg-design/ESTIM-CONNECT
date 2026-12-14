@@ -99,6 +99,7 @@ function setSessionToken(token) {
   try { if (token) sessionStorage.setItem(SESSION_KEY, token); else sessionStorage.removeItem(SESSION_KEY); }
   catch { showToast("Le stockage sécurisé de session est indisponible dans ce navigateur."); }
 }
+window.estimApiRequest = null;
 async function apiRequest(path, options = {}) {
   if (!API_BASE_URL) throw new Error("Le serveur ESTIM CONNECT n'est pas encore configuré. L'accès sera activé après le déploiement de l'API.");
   const headers = new Headers(options.headers || {});
@@ -117,6 +118,7 @@ async function apiRequest(path, options = {}) {
   if (!response.ok) throw new Error((payload.message || payload.error || "Une erreur est survenue pendant la requête.") + " (HTTP " + response.status + ").");
   return payload;
 }
+window.estimApiRequest = apiRequest;
 
 function applyAuthenticatedUser(user) {
   window.estimCurrentUser = user;
