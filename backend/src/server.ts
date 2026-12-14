@@ -484,7 +484,12 @@ export async function buildApp(options: BuildAppOptions = {}) {
   });
 
   app.post("/api/workspaces/:workspaceId/documents", async (request, reply) => {
-    if (!database?.workspaceMember || !database.workspaceDocument || !database.workspaceRevision) return reply.code(503).send({ error: "DOCUMENTS_UNAVAILABLE" });
+    // Vérifier l'identité et les droits avant la disponibilité des fonctions d'historique :
+    // un membre sans droit d'édition doit toujours recevoir 403, même si les révisions
+    // ne sont pas configurées sur cette instance.
+    if (!database?.workspaceMember || !database.workspaceDocument) {
+      return reply.code(503).send({ error: "DOCUMENTS_UNAVAILABLE" });
+    }
     const user = await getAuthenticatedUser(request);
     if (!user) return reply.code(401).send({ error: "UNAUTHENTICATED" });
     const { workspaceId } = request.params as { workspaceId: string };
@@ -493,6 +498,9 @@ export async function buildApp(options: BuildAppOptions = {}) {
     });
     if (!membership || !["OWNER", "EDITOR"].includes(membership.role)) {
       return reply.code(403).send({ error: "INSUFFICIENT_PERMISSIONS" });
+    }
+    if (!database.workspaceRevision) {
+      return reply.code(503).send({ error: "REVISIONS_UNAVAILABLE" });
     }
     const input = z.object({
       title: z.string().trim().min(1).max(160),
