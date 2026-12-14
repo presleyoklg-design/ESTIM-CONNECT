@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="Style.css">
   <link rel="stylesheet" href="modules.css">
   <link rel="stylesheet" href="workspace.css">
+  <link rel="stylesheet" href="premium-3d.css">
 </head>
 <body>
 
@@ -506,6 +507,11 @@
               <div class="workspace-memory-actions"><button class="workspace-action" data-workspace-save="memoire">Enregistrer le brouillon</button><span class="workspace-status" id="workspace-memory-status" aria-live="polite">Modèle indicatif à faire valider par votre encadreur.</span></div>
             </section>
           </div>
+          <section class="workspace-comments-panel" aria-label="Historique des versions">
+            <div class="workspace-comments-heading"><div><strong>Historique des versions</strong><p>Consultez les versions enregistrées et leurs auteurs.</p></div><button type="button" class="workspace-action" id="workspace-revisions-refresh">Actualiser</button></div>
+            <div id="workspace-revisions-list" class="workspace-comments-list"><p class="workspace-empty">Ouvrez un document enregistré pour consulter son historique.</p></div>
+            <p id="workspace-revisions-status" class="workspace-status" role="status" aria-live="polite">Chaque sauvegarde crée une nouvelle version.</p>
+          </section>
           <section class="workspace-comments-panel" aria-label="Commentaires du document">
             <div class="workspace-comments-heading"><div><strong>Discussion du document</strong><p>Échangez avec les membres directement sous le document.</p></div><button type="button" class="workspace-action" id="workspace-comments-refresh">Actualiser</button></div>
             <div id="workspace-comments-list" class="workspace-comments-list"><p class="workspace-empty">Ouvrez un document enregistré pour afficher les commentaires.</p></div>

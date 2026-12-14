@@ -269,6 +269,33 @@ export async function buildApp(options: BuildAppOptions = {}) {
     return { members: workspace.members, canManage: workspace.ownerId === user.id };
   });
 
+  app.patch("/api/workspaces/:workspaceId/members/:memberId", async (request, reply) => {
+    if (!database?.workspace || !database.workspaceMember) return reply.code(503).send({ error: "WORKSPACE_UNAVAILABLE" });
+    const user = await getAuthenticatedUser(request);
+    if (!user) return reply.code(401).send({ error: "UNAUTHENTICATED" });
+    const { workspaceId, memberId } = request.params as { workspaceId: string; memberId: string };
+    const workspace = await database.workspace.findFirst({
+      where: { id: workspaceId, ownerId: user.id, archivedAt: null },
+      select: { id: true }
+    });
+    if (!workspace) return reply.code(404).send({ error: "WORKSPACE_NOT_FOUND" });
+    const input = z.object({ role: z.enum(["EDITOR", "COMMENTER", "VIEWER"]) }).safeParse(request.body);
+    if (!input.success) return reply.code(400).send({ error: "INVALID_REQUEST" });
+    const member = await database.workspaceMember.findFirst({
+      where: { id: memberId, workspaceId },
+      select: { id: true, role: true, userId: true }
+    });
+    if (!member || member.role === "OWNER" || member.userId === user.id) {
+      return reply.code(404).send({ error: "MEMBER_NOT_FOUND" });
+    }
+    const updated = await database.workspaceMember.update({
+      where: { id: member.id },
+      data: { role: input.data.role },
+      select: { id: true, userId: true, role: true, joinedAt: true }
+    });
+    return { member: updated };
+  });
+
   app.delete("/api/workspaces/:workspaceId/members/:memberId", async (request, reply) => {
     if (!database?.workspace || !database.workspaceMember) return reply.code(503).send({ error: "WORKSPACE_UNAVAILABLE" });
     const user = await getAuthenticatedUser(request);
@@ -410,6 +437,80 @@ export async function buildApp(options: BuildAppOptions = {}) {
     return { comment: updated };
   });
 
+  app.get("/api/workspaces/:workspaceId/documents/:documentId/revisions", async (request, reply) => {
+    if (!database?.workspaceMember || !database.workspaceDocument || !database.workspaceRevision) {
+      return reply.code(503).send({ error: "REVISIONS_UNAVAILABLE" });
+    }
+    const user = await getAuthenticatedUser(request);
+    if (!user) return reply.code(401).send({ error: "UNAUTHENTICATED" });
+    const { workspaceId, documentId } = request.params as { workspaceId: string; documentId: string };
+    const membership = await database.workspaceMember.findUnique({
+      where: { workspaceId_userId: { workspaceId, userId: user.id } }
+    });
+    if (!membership) return reply.code(404).send({ error: "WORKSPACE_NOT_FOUND" });
+    const document = await database.workspaceDocument.findFirst({
+      where: { id: documentId, workspaceId },
+      select: { id: true, version: true }
+    });
+    if (!document) return reply.code(404).send({ error: "DOCUMENT_NOT_FOUND" });
+    const revisions = await database.workspaceRevision.findMany({
+      where: { workspaceId, documentId },
+      orderBy: { version: "desc" },
+      select: {
+        id: true,
+        version: true,
+        createdAt: true,
+        author: { select: { id: true, firstName: true, lastName: true } }
+      }
+    });
+    return { revisions, currentVersion: document.version, canRestore: ["OWNER", "EDITOR"].includes(membership.role) };
+  });
+
+  app.post("/api/workspaces/:workspaceId/documents/:documentId/revisions/:revisionId/restore", async (request, reply) => {
+    if (!database?.workspaceMember || !database.workspaceDocument || !database.workspaceRevision) {
+      return reply.code(503).send({ error: "REVISIONS_UNAVAILABLE" });
+    }
+    const user = await getAuthenticatedUser(request);
+    if (!user) return reply.code(401).send({ error: "UNAUTHENTICATED" });
+    const { workspaceId, documentId, revisionId } = request.params as { workspaceId: string; documentId: string; revisionId: string };
+    const membership = await database.workspaceMember.findUnique({
+      where: { workspaceId_userId: { workspaceId, userId: user.id } }
+    });
+    if (!membership) return reply.code(404).send({ error: "WORKSPACE_NOT_FOUND" });
+    if (!["OWNER", "EDITOR"].includes(membership.role)) {
+      return reply.code(403).send({ error: "INSUFFICIENT_PERMISSIONS" });
+    }
+    const current = await database.workspaceDocument.findFirst({
+      where: { id: documentId, workspaceId },
+      select: { id: true, version: true }
+    });
+    if (!current) return reply.code(404).send({ error: "DOCUMENT_NOT_FOUND" });
+    const revision = await database.workspaceRevision.findFirst({
+      where: { id: revisionId, workspaceId, documentId },
+      select: { id: true, version: true, content: true }
+    });
+    if (!revision) return reply.code(404).send({ error: "REVISION_NOT_FOUND" });
+    const changed = await database.workspaceDocument.updateMany({
+      where: { id: documentId, workspaceId, version: current.version },
+      data: { content: revision.content as Prisma.InputJsonValue, version: { increment: 1 } }
+    });
+    if (changed.count !== 1) return reply.code(409).send({ error: "VERSION_CONFLICT" });
+    const restored = await database.workspaceDocument.findFirst({
+      where: { id: documentId, workspaceId }
+    });
+    if (!restored) return reply.code(404).send({ error: "DOCUMENT_NOT_FOUND" });
+    await database.workspaceRevision.create({
+      data: {
+        workspaceId,
+        documentId,
+        authorId: user.id,
+        version: restored.version,
+        content: restored.content as Prisma.InputJsonValue
+      }
+    });
+    return { document: restored, restoredFromVersion: revision.version };
+  });
+
   app.get("/api/workspaces/:workspaceId/documents/:documentId", async (request, reply) => {
     if (!database?.workspaceMember || !database.workspaceDocument) return reply.code(503).send({ error: "DOCUMENTS_UNAVAILABLE" });
     const user = await getAuthenticatedUser(request);
@@ -428,7 +529,12 @@ export async function buildApp(options: BuildAppOptions = {}) {
   });
 
   app.post("/api/workspaces/:workspaceId/documents", async (request, reply) => {
-    if (!database?.workspaceMember || !database.workspaceDocument) return reply.code(503).send({ error: "DOCUMENTS_UNAVAILABLE" });
+    // Vérifier l'identité et les droits avant la disponibilité des fonctions d'historique :
+    // un membre sans droit d'édition doit toujours recevoir 403, même si les révisions
+    // ne sont pas configurées sur cette instance.
+    if (!database?.workspaceMember || !database.workspaceDocument) {
+      return reply.code(503).send({ error: "DOCUMENTS_UNAVAILABLE" });
+    }
     const user = await getAuthenticatedUser(request);
     if (!user) return reply.code(401).send({ error: "UNAUTHENTICATED" });
     const { workspaceId } = request.params as { workspaceId: string };
@@ -437,6 +543,9 @@ export async function buildApp(options: BuildAppOptions = {}) {
     });
     if (!membership || !["OWNER", "EDITOR"].includes(membership.role)) {
       return reply.code(403).send({ error: "INSUFFICIENT_PERMISSIONS" });
+    }
+    if (!database.workspaceRevision) {
+      return reply.code(503).send({ error: "REVISIONS_UNAVAILABLE" });
     }
     const input = z.object({
       title: z.string().trim().min(1).max(160),
@@ -451,6 +560,15 @@ export async function buildApp(options: BuildAppOptions = {}) {
         type: input.data.type,
         content: input.data.content as any,
         createdById: user.id
+      }
+    });
+    await database.workspaceRevision.create({
+      data: {
+        workspaceId,
+        documentId: document.id,
+        authorId: user.id,
+        version: document.version,
+        content: document.content as Prisma.InputJsonValue
       }
     });
     return reply.code(201).send({ document });
