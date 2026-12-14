@@ -437,6 +437,35 @@ export async function buildApp(options: BuildAppOptions = {}) {
     return { comment: updated };
   });
 
+  app.get("/api/workspaces/:workspaceId/documents/:documentId/revisions", async (request, reply) => {
+    if (!database?.workspaceMember || !database.workspaceDocument || !database.workspaceRevision) {
+      return reply.code(503).send({ error: "REVISIONS_UNAVAILABLE" });
+    }
+    const user = await getAuthenticatedUser(request);
+    if (!user) return reply.code(401).send({ error: "UNAUTHENTICATED" });
+    const { workspaceId, documentId } = request.params as { workspaceId: string; documentId: string };
+    const membership = await database.workspaceMember.findUnique({
+      where: { workspaceId_userId: { workspaceId, userId: user.id } }
+    });
+    if (!membership) return reply.code(404).send({ error: "WORKSPACE_NOT_FOUND" });
+    const document = await database.workspaceDocument.findFirst({
+      where: { id: documentId, workspaceId },
+      select: { id: true, version: true }
+    });
+    if (!document) return reply.code(404).send({ error: "DOCUMENT_NOT_FOUND" });
+    const revisions = await database.workspaceRevision.findMany({
+      where: { workspaceId, documentId },
+      orderBy: { version: "desc" },
+      select: {
+        id: true,
+        version: true,
+        createdAt: true,
+        author: { select: { id: true, firstName: true, lastName: true } }
+      }
+    });
+    return { revisions, currentVersion: document.version };
+  });
+
   app.get("/api/workspaces/:workspaceId/documents/:documentId", async (request, reply) => {
     if (!database?.workspaceMember || !database.workspaceDocument) return reply.code(503).send({ error: "DOCUMENTS_UNAVAILABLE" });
     const user = await getAuthenticatedUser(request);
@@ -478,6 +507,15 @@ export async function buildApp(options: BuildAppOptions = {}) {
         type: input.data.type,
         content: input.data.content as any,
         createdById: user.id
+      }
+    });
+    await database.workspaceRevision.create({
+      data: {
+        workspaceId,
+        documentId: document.id,
+        authorId: user.id,
+        version: document.version,
+        content: document.content as Prisma.InputJsonValue
       }
     });
     return reply.code(201).send({ document });
