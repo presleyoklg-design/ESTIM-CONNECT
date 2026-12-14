@@ -341,3 +341,50 @@ test("un membre en lecture seule ne peut pas créer de document", async () => {
   }
 });
 
+test("le propriétaire peut modifier le rôle d'un membre sans pouvoir attribuer le rôle OWNER", async () => {
+  const user = { id: "student-owner", email: "owner@example.com", status: "ACTIVE" };
+  let updatedMember;
+  const database = {
+    session: {
+      findUnique: async () => ({ id: "session-1", expiresAt: new Date(Date.now() + 60_000), user }),
+      delete: async () => {}
+    },
+    workspace: {
+      findFirst: async ({ where }) => where.ownerId === user.id ? { id: "workspace-1" } : null
+    },
+    workspaceMember: {
+      findFirst: async ({ where }) => where.id === "member-1" ? {
+        id: "member-1", userId: "student-member", role: "EDITOR"
+      } : null,
+      update: async ({ where, data }) => {
+        updatedMember = { id: where.id, userId: "student-member", role: data.role };
+        return updatedMember;
+      }
+    },
+    $disconnect: async () => {}
+  };
+  const workspaceApp = await buildApp({ database });
+  try {
+    const headers = { authorization: "Bearer " + "h".repeat(43) };
+    const response = await workspaceApp.inject({
+      method: "PATCH",
+      url: "/api/workspaces/workspace-1/members/member-1",
+      headers,
+      payload: { role: "COMMENTER" }
+    });
+    assert.equal(response.statusCode, 200);
+    assert.equal(response.json().member.role, "COMMENTER");
+    assert.equal(updatedMember.role, "COMMENTER");
+
+    const forbidden = await workspaceApp.inject({
+      method: "PATCH",
+      url: "/api/workspaces/workspace-1/members/member-1",
+      headers,
+      payload: { role: "OWNER" }
+    });
+    assert.equal(forbidden.statusCode, 400);
+    assert.equal(forbidden.json().error, "INVALID_REQUEST");
+  } finally {
+    await workspaceApp.close();
+  }
+});
