@@ -65,3 +65,11 @@
 .learning-form button{justify-self:start}
 #learning-course-detail h4{margin:20px 0 10px;color:#124b35}
 @media(max-width:640px){.learning-toolbar{align-items:stretch}.learning-form{grid-template-columns:1fr}.learning-form label:has(textarea){grid-column:auto}.learning-course-item .module-status{font-size:.72rem}}
+
+.learning-check{display:flex!important;align-items:center;gap:8px}
+.learning-check input,.learning-option input{width:auto!important;min-width:0}
+.learning-option{display:flex!important;grid-template-columns:auto 1fr;align-items:center;gap:8px;padding:7px 0;font-weight:500!important}
+#learning-course-detail fieldset{border:1px solid rgba(18,75,53,.2);border-radius:12px;padding:12px;margin:12px 0}
+#learning-course-detail legend{font-weight:700;color:#124b35;padding:0 6px}
+#learning-course-detail details{margin-top:10px}
+#learning-course-detail summary{cursor:pointer;font-weight:650;color:#124b35}
