@@ -55,6 +55,7 @@ function applyEstimPreferences(p){
  const theme=document.getElementById("settings-theme"),layout=document.getElementById("settings-layout");
  if(theme)theme.value=estimPreferences.theme;if(layout)layout.value=estimPreferences.layout;
  document.querySelectorAll("[data-notification-category]").forEach(input=>input.checked=estimPreferences.notificationCategories[input.dataset.notificationCategory]!==false);
+ filterNotificationItems();
  document.querySelectorAll("#settings-shortcuts input").forEach(input=>input.checked=estimPreferences.shortcuts.includes(input.value));
 }
 async function loadEstimPreferences(){
@@ -77,7 +78,7 @@ async function saveEstimPreferences(){
 }
 function filterNotificationItems(){
  const filter=document.getElementById("notifications-filter")?.value||"all";
- document.querySelectorAll("#notifications-list [data-category]").forEach(item=>{item.hidden=!(filter==="all"||(filter==="unread"&&item.dataset.unread==="true")||item.dataset.category===filter);});
+ document.querySelectorAll("#notifications-list [data-category]").forEach(item=>{const categoryAllowed=estimPreferences.notificationCategories[item.dataset.category]!==false;const filterAllowed=filter==="all"||(filter==="unread"&&item.dataset.unread==="true")||item.dataset.category===filter;item.hidden=!(categoryAllowed&&filterAllowed);});
 }
 
 const notificationEscape=(value)=>String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
@@ -91,7 +92,7 @@ async function loadNotifications(){
   const result=await window.estimApiRequest("/api/notifications"),items=result.notifications||[];
   if(count)count.textContent=(result.unreadCount||0)+" non lue(s)";
   if(readAll)readAll.hidden=!(result.unreadCount>0);
-  list.innerHTML=items.length?items.map(item=>'<article class="module-list-item notification-item '+(item.readAt?'is-read':'is-unread')+'"><div><strong>'+notificationEscape(item.title)+'</strong><small>'+notificationEscape(item.body)+'</small><small>'+notificationEscape(new Date(item.createdAt).toLocaleString("fr-FR"))+' · '+notificationEscape(item.type)+'</small></div>'+(item.readAt?'<span class="module-status">Lue</span>':'<button type="button" class="workspace-action" data-notification-read="'+notificationEscape(item.id)+'">Marquer comme lue</button>')+'</article>').join(""):'<div class="module-empty">Aucune notification pour le moment.</div>';
+  list.innerHTML=items.length?items.map(item=>'<article class="module-list-item notification-item '+(item.readAt?'is-read':'is-unread')+'" data-category="'+notificationEscape(item.category||"administrative")+'" data-unread="'+(!item.readAt)+'"><div><strong>'+notificationEscape(item.title)+'</strong><small>'+notificationEscape(item.body)+'</small><small>'+notificationEscape(new Date(item.createdAt).toLocaleString("fr-FR"))+' · '+notificationEscape(item.category||"administrative")+' · '+notificationEscape(item.type)+'</small></div>'+(item.readAt?'<span class="module-status">Lue</span>':'<button type="button" class="workspace-action" data-notification-read="'+notificationEscape(item.id)+'">Marquer comme lue</button>')+'</article>').join(""):'<div class="module-empty">Aucune notification pour le moment.</div>';
   status.textContent=items.length+" notification(s) chargée(s) depuis le serveur.";filterNotificationItems();
  }catch(error){status.textContent="Impossible de charger les notifications : "+error.message;list.innerHTML="";if(count)count.textContent="Indisponible";}
 }
