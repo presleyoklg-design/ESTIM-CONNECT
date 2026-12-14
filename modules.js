@@ -87,7 +87,16 @@ async function openLearningCourse(id){
    panel.insertAdjacentHTML("beforeend",'<h4>Programmer une séance</h4><form id="learning-session-form" class="learning-form" data-course-id="'+learningEscape(id)+'"><label>Début<input name="startsAt" type="datetime-local" required></label><label>Fin<input name="endsAt" type="datetime-local" required></label><label>Lien de classe virtuelle ou salle<input name="room" maxlength="500" placeholder="https://… ou salle"></label><label>Consignes<textarea name="notes" rows="2" maxlength="2000"></textarea></label><button class="workspace-action" type="submit">Publier la séance</button></form>
    <h4>Ajouter une leçon vidéo</h4><form id="learning-lesson-form" class="learning-form" data-course-id="'+learningEscape(id)+'"><label>Titre<input name="title" required maxlength="160"></label><label>URL vidéo (HTTPS)<input name="videoUrl" type="url" placeholder="https://…" ></label><label>Description<input name="description" maxlength="2000"></label><label>Contenu texte<textarea name="content" rows="3" maxlength="20000"></textarea></label><label class="learning-check"><input name="published" type="checkbox" checked> Publier immédiatement</label><button class="workspace-action" type="submit">Enregistrer la leçon</button></form>
    <h4>Ajouter une ressource</h4><form id="learning-resource-form" class="learning-form" data-course-id="'+learningEscape(id)+'"><label>Titre<input name="title" required maxlength="160"></label><label>Lien HTTPS<input name="resourceUrl" type="url" required placeholder="https://…"></label><label>Description<input name="description" maxlength="2000"></label><button class="workspace-action" type="submit">Ajouter la ressource</button></form>
-   <h4>Créer un quiz</h4><form id="learning-quiz-form" class="learning-form" data-course-id="'+learningEscape(id)+'"><label>Titre du quiz<input name="title" required maxlength="160"></label><label>Question<input name="prompt" required maxlength="1000"></label><label>Choix A<input name="option0" required maxlength="300"></label><label>Choix B<input name="option1" required maxlength="300"></label><label>Choix C<input name="option2" maxlength="300"></label><label>Bonne réponse<select name="correctIndex"><option value="0">A</option><option value="1">B</option><option value="2">C</option></select></label><label class="learning-check"><input name="published" type="checkbox" checked> Publier immédiatement</label><button class="workspace-action" type="submit">Créer le quiz</button></form>');
+   <h4>Créer un quiz</h4><form id="learning-quiz-form" class="learning-form" data-course-id="'+learningEscape(id)+'"><label>Titre du quiz<input name="title" required maxlength="160"></label><label>Question<input name="prompt" required maxlength="1000"></label><label>Choix A<input name="option0" required maxlength="300"></label><label>Choix B<input name="option1" required maxlength="300"></label><label>Choix C<input name="option2" maxlength="300"></label><label>Bonne réponse<select name="correctIndex"><option value="0">A</option><option value="1">B</option><option value="2">C</option></select></label><label class="learning-check"><input name="published" type="checkbox" checked> Publier immédiatement</label><button class="workspace-action" type="submit">Créer le quiz</button></form>
+   <h4>Inscriptions au cours</h4>
+   <form id="learning-enrolment-form" class="learning-form" data-course-id="'+learningEscape(id)+'"><label>Matricule de l’étudiant<input name="studentNumber" required maxlength="64" placeholder="Saisir le matricule officiel"></label><button class="workspace-action" type="submit">Inscrire l’étudiant</button></form>
+   <div id="learning-enrolment-list" class="module-list"><p class="module-note">Chargement des inscriptions…</p></div>');
+   try {
+    const roster = await window.estimApiRequest("/api/learning/courses/"+encodeURIComponent(id)+"/enrolments");
+    const list = document.getElementById("learning-enrolment-list");
+    if (list) list.innerHTML = roster.enrolments.length ? roster.enrolments.map(item => '<article class="learning-session"><strong>'+learningEscape([item.firstName,item.lastName].filter(Boolean).join(" ")||"Étudiant")+'</strong><p>Matricule : '+learningEscape(item.studentNumber||"Non renseigné")+'</p><p>'+learningEscape([item.programme,item.studyLevel].filter(Boolean).join(" · "))+'</p><button type="button" class="workspace-action" data-learning-unenrol="'+learningEscape(item.id)+'" data-course-id="'+learningEscape(id)+'">Retirer du cours</button></article>').join("") : '<div class="module-empty">Aucun étudiant inscrit à ce cours.</div>';
+   }
+   } catch(error) { const list=document.getElementById("learning-enrolment-list"); if(list) list.textContent=error.message; }
   }
  }catch(error){panel.innerHTML='<p class="module-note">'+learningEscape(error.message)+'</p>';}
 }
@@ -95,6 +104,8 @@ document.addEventListener("click",e=>{
  const courseButton=e.target.closest("[data-learning-course]");
  if(courseButton)openLearningCourse(courseButton.dataset.learningCourse);
  if(e.target.closest("#learning-refresh"))loadLearningCourses();
+ const unenrolButton=e.target.closest("[data-learning-unenrol]");
+ if(unenrolButton){const courseId=unenrolButton.dataset.courseId;const enrolmentId=unenrolButton.dataset.learningUnenrol;if(confirm("Retirer cet étudiant de ce cours ?")){window.estimApiRequest("/api/learning/courses/"+encodeURIComponent(courseId)+"/enrolments/"+encodeURIComponent(enrolmentId),{method:"DELETE"}).then(()=>openLearningCourse(courseId)).catch(error=>{const s=document.getElementById("learning-status");if(s)s.textContent=error.message;});}}
  const quizButton=e.target.closest("[data-learning-quiz]");
  if(quizButton)openLearningQuiz(quizButton.dataset.learningQuiz);
 });
@@ -112,6 +123,11 @@ document.addEventListener("submit",async e=>{
    if(form.id==="learning-quiz-form"){const options=[values.option0,values.option1,values.option2].filter(Boolean);const correctIndex=Number(values.correctIndex);if(correctIndex>=options.length)throw new Error("La bonne réponse doit correspondre à un choix renseigné.");await window.estimApiRequest("/api/learning/courses/"+encodeURIComponent(courseId)+"/quizzes",{method:"POST",body:JSON.stringify({title:values.title,published:form.elements.published.checked,questions:[{prompt:values.prompt,options,correctIndex}]})});}
    await openLearningCourse(courseId);
   }catch(error){const s=document.getElementById("learning-status");if(s)s.textContent=error.message;}
+ }
+ if(e.target.id==="learning-enrolment-form"){
+  e.preventDefault();const form=e.target;const courseId=form.dataset.courseId;const studentNumber=new FormData(form).get("studentNumber");
+  try{await window.estimApiRequest("/api/learning/courses/"+encodeURIComponent(courseId)+"/enrolments",{method:"POST",body:JSON.stringify({studentNumber})});await openLearningCourse(courseId);}
+  catch(error){const s=document.getElementById("learning-status");if(s)s.textContent=error.message;}
  }
  if(e.target.id==="learning-quiz-attempt"){
   e.preventDefault();const form=e.target;const count=form.querySelectorAll("fieldset").length;const answers=[];for(let i=0;i<count;i++){const selected=form.querySelector('input[name="answer-'+i+'"]:checked');if(!selected){const out=document.getElementById("learning-quiz-result");if(out)out.textContent="Réponds à toutes les questions.";return;}answers.push(Number(selected.value));}
