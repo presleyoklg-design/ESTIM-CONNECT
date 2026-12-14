@@ -1,4 +1,4 @@
-const CACHE_NAME = "estim-connect-shell-v24";
+const CACHE_NAME = "estim-connect-shell-v26";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -7,6 +7,7 @@ const APP_SHELL = [
   "./modules.js",
   "./modules.css",
   "./workspace.css",
+  "./premium-3d.css",
   "./workspace.js",
   "./manifest.webmanifest",
   "./assets/1000449863(2).jpg",
