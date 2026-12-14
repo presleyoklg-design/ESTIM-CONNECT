@@ -82,6 +82,9 @@ model Course {
   teacher     User?        @relation(fields: [teacherId], references: [id], onDelete: SetNull)
   enrolments  Enrolment[]
   sessions    ClassSession[]
+  lessons     CourseLesson[]
+  resources   CourseResource[]
+  quizzes     CourseQuiz[]
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
 
@@ -299,4 +302,62 @@ model Session {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, expiresAt])
+}
+
+
+model CourseLesson {
+  id          String   @id @default(cuid())
+  courseId    String
+  title       String
+  description String?
+  videoUrl    String?
+  content     String?
+  position    Int      @default(0)
+  published   Boolean  @default(false)
+  course      Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([courseId, published, position])
+}
+
+model CourseResource {
+  id          String   @id @default(cuid())
+  courseId    String
+  title       String
+  description String?
+  resourceUrl String
+  mimeType    String?
+  course      Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+
+  @@index([courseId, createdAt])
+}
+
+model CourseQuiz {
+  id          String   @id @default(cuid())
+  courseId    String
+  title       String
+  questions   Json
+  published   Boolean  @default(false)
+  course      Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  attempts    QuizAttempt[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([courseId, published])
+}
+
+model QuizAttempt {
+  id          String   @id @default(cuid())
+  quizId      String
+  studentId   String
+  answers     Json
+  score       Int
+  total       Int
+  submittedAt DateTime @default(now())
+  quiz        CourseQuiz @relation(fields: [quizId], references: [id], onDelete: Cascade)
+
+  @@index([studentId, submittedAt])
+  @@index([quizId, submittedAt])
 }
