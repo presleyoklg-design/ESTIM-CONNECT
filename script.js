@@ -12,7 +12,7 @@ const titles = {
   annonces: "Annonces",
   documents: "Documents",
   profil: "Mon profil",
-  resultats: "Résultats", assiduite: "Assiduité", finances: "Finances", cours: "Mes cours", travaux: "Travaux", messages: "Communication", enseignant: "Espace enseignant", administration: "Administration", candidat: "Espace candidat", alumni: "Espace alumni", parametres: "Préférences"
+  resultats: "Résultats", assiduite: "Assiduité", finances: "Finances", cours: "Mes cours", travaux: "Travaux", messages: "Communication", enseignant: "Espace enseignant", administration: "Administration", candidat: "Espace candidat", alumni: "Espace alumni", parametres: "Préférences", workspace: "ESTIM Workspace"
 };
 
 let student = null;
