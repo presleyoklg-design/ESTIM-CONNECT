@@ -22,7 +22,7 @@ const titles={accueil:"Tableau de bord",emploi:"Emploi du temps",annonces:"Annon
 defs.forEach(d=>titles[d[0]]=d[1]);
 const roles={etudiant:"Étudiant",enseignant:"Enseignant",administration:"Administration",candidat:"Candidat",alumni:"Ancien étudiant"};
 defs.forEach(d=>{const b=document.createElement("button");b.className="nav-btn module-nav-btn";b.dataset.view=d[0];b.innerHTML=icon(d[3])+" <span>"+d[1]+"</span>";side.appendChild(b);});
-const mobileBtn=document.createElement("button");mobileBtn.className="nav-btn";mobileBtn.dataset.view="resultats";mobileBtn.innerHTML=icon("grades")+"<small>Résultats</small>";mobile.appendChild(mobileBtn);
+const mobileBtn=document.createElement("button");mobileBtn.className="nav-btn";mobileBtn.dataset.view="cours";mobileBtn.innerHTML=icon("book")+"<small>Cours</small>";mobile.appendChild(mobileBtn);
 const cards=defs.map(d=>'<button class="module-tile" data-view="'+d[0]+'"><span class="module-tile-icon">'+icon(d[3])+'</span><strong>'+d[1]+'</strong><small>'+d[2]+'</small><span class="module-arrow">→</span></button>').join("");
 const quick=document.createElement("section");quick.className="module-quick-access";quick.innerHTML='<div class="section-heading"><div><h2>Services académiques</h2><p>Accédez aux autres rubriques de votre espace.</p></div></div><div class="module-card-grid">'+cards+'</div>';
 const dashboard=document.getElementById("accueil"), stats=dashboard&&dashboard.querySelector(".stats-grid");if(stats)stats.insertAdjacentElement("afterend",quick);
@@ -159,7 +159,7 @@ const roleMap={STUDENT:"etudiant",TEACHER:"enseignant",ADMIN:"administration",SU
    activeRole=user&&roleMap[user.role]?roleMap[user.role]:null;
    const allowed=new Set(defs.filter(d=>activeRole&&d[4].includes(activeRole)).map(d=>d[0]));
    document.querySelectorAll(".module-nav-btn,.module-quick-access [data-view]").forEach(b=>{b.hidden=!allowed.has(b.dataset.view);});
-   mobileBtn.hidden=!allowed.has("resultats");
+   mobileBtn.hidden=!allowed.has("cours");
    if(!activeRole&&document.querySelector(".view.module-view.active"))window.navigate("accueil");
  }
  window.estimCanAccessView=(viewName)=>{const definition=defs.find(d=>d[0]===viewName);return !definition||Boolean(activeRole&&definition[4].includes(activeRole));};
