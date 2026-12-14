@@ -205,6 +205,7 @@ async function loadDocuments() {
 async function openDocument(id) {
   if (!id) {
     populateDocument(null);
+    await loadDocumentRevisions();
     status("Nouveau document : choisissez un outil puis enregistrez votre travail.");
     return;
   }
