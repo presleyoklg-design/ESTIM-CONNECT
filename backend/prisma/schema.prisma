@@ -55,6 +55,7 @@ model User {
   workspaceComments WorkspaceComment[]
   sessions Session[]
   notifications Notification[]
+  preferences UserPreference?
 
   @@index([role, status])
 }
@@ -391,4 +392,16 @@ model Notification {
 
   @@index([userId, createdAt])
   @@index([userId, readAt])
+}
+
+
+model UserPreference {
+  id                     String   @id @default(cuid())
+  userId                 String   @unique
+  theme                  String   @default("system")
+  layout                 String   @default("comfortable")
+  notificationCategories String   @default("{\"academic\":true,\"administrative\":true,\"personal\":true,\"urgent\":true}")
+  shortcuts              String   @default("[\"emploi\",\"annonces\",\"documents\",\"cours\"]")
+  updatedAt              DateTime @updatedAt
+  user                   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
