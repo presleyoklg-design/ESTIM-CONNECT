@@ -42,6 +42,7 @@ function navigate(viewName, options = {}) {
 
   document.querySelectorAll(".view").forEach(view => view.classList.remove("active"));
   target.classList.add("active");
+  window.dispatchEvent(new CustomEvent("estim:view-changed", { detail: { view: viewName } }));
 
   document.querySelectorAll("[data-view].nav-btn").forEach(button => {
     const isCurrent = button.dataset.view === viewName;
