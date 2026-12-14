@@ -18,7 +18,7 @@ const defs=[
 ["alumni","Espace alumni","Anciens étudiants","users",["alumni"]],
 ["parametres","Préférences","Paramètres du compte","settings",["etudiant","enseignant","administration","candidat","alumni"]]
 ];
-const titles={accueil:"Tableau de bord",emploi:"Emploi du temps",annonces:"Annonces",documents:"Documents",profil:"Mon profil",inscription:"Inscription",connexion:"Connexion"};
+const titles={accueil:"Tableau de bord",emploi:"Emploi du temps",annonces:"Annonces",documents:"Documents",profil:"Mon profil",parametres:"Paramètres",inscription:"Inscription",connexion:"Connexion"};
 defs.forEach(d=>titles[d[0]]=d[1]);
 const roles={etudiant:"Étudiant",enseignant:"Enseignant",administration:"Administration",candidat:"Candidat",alumni:"Ancien étudiant"};
 defs.forEach(d=>{if(d[0]==="cours"||side.querySelector('[data-view="'+d[0]+'"]'))return;const b=document.createElement("button");b.className="nav-btn module-nav-btn";b.dataset.view=d[0];b.innerHTML=icon(d[3])+" <span>"+d[1]+"</span>";side.appendChild(b);});
@@ -44,7 +44,7 @@ alumni:'<div class="module-heading"><span class="eyebrow">COMMUNAUTÉ ESTIM</spa
 parametres:'<div class="module-heading"><span class="eyebrow">COMPTE ET PRÉFÉRENCES</span><h2>Paramètres</h2><p>Gérez votre compte et les préférences de votre espace.</p></div>'+panel("Mon profil",'<p>Consultez les informations associées à votre compte étudiant.</p><button type="button" class="workspace-action" data-view="profil">Ouvrir mon profil</button>')+panel("Notifications",'<p>Les notifications de votre espace seront regroupées dans cette rubrique. Le centre de notifications n’est pas encore connecté à un service réel : aucune alerte ni préférence n’est simulée.</p>')+panel("Espace personnel","<p>Les rubriques accessibles sont déterminées par le rôle associé à votre session ESTIM CONNECT.</p>")+panel("Confidentialité et sécurité","<p>La session est vérifiée par le serveur. Les droits d’accès aux données doivent également être contrôlés côté API pour chaque opération.</p>")
 };
 defs.forEach(d=>{const sec=document.getElementById(d[0])||document.createElement("section");sec.className="view module-view";sec.id=d[0];sec.setAttribute("aria-label",d[1]);sec.innerHTML=pages[d[0]];if(!sec.isConnected)content.appendChild(sec);});
-document.addEventListener("click",e=>{const b=e.target.closest("[data-view]");if(b&&titles[b.dataset.view]&&(b.classList.contains("module-nav-btn")||b.classList.contains("module-tile")||b===mobileBtn||b.dataset.view==="profil")){e.preventDefault();window.navigate(b.dataset.view);}});
+document.addEventListener("click",e=>{const b=e.target.closest("[data-view]");if(b&&titles[b.dataset.view]&&(b.classList.contains("module-nav-btn")||b.classList.contains("module-tile")||b===mobileBtn||b.dataset.view==="profil"||b.dataset.view==="parametres")){e.preventDefault();window.navigate(b.dataset.view);}});
 document.addEventListener("input",e=>{if(e.target.id==="course-filter"){const q=e.target.value.toLocaleLowerCase("fr");document.querySelectorAll("#course-list .module-list-item").forEach(x=>x.hidden=!x.textContent.toLocaleLowerCase("fr").includes(q));}});
 
 const learningEscape=(value)=>String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
