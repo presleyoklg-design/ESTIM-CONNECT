@@ -213,10 +213,50 @@ async function openDocument(id) {
     populateDocument(result.document);
     status("Document chargé depuis le serveur. Version " + result.document.version + ".");
     await loadDocumentComments();
+    await loadDocumentRevisions();
   } catch (error) {
     status(error instanceof Error ? error.message : "Impossible d’ouvrir ce document.");
   }
 }
+
+async function loadDocumentRevisions() {
+  const list = $("workspace-revisions-list");
+  const target = $("workspace-revisions-status");
+  if (!list || !activeWorkspaceId || !activeDocument?.id || !hasSession()) {
+    if (list) list.innerHTML = '<p class="workspace-empty">Ouvrez un document enregistré pour consulter son historique.</p>';
+    if (target) target.textContent = "Chaque sauvegarde crée une nouvelle version.";
+    return;
+  }
+  if (target) target.textContent = "Chargement de l’historique…";
+  try {
+    const result = await apiRequest("/api/workspaces/" + encodeURIComponent(activeWorkspaceId) + "/documents/" + encodeURIComponent(activeDocument.id) + "/revisions");
+    list.replaceChildren();
+    if (!result.revisions?.length) {
+      list.innerHTML = '<p class="workspace-empty">Aucune version archivée pour ce document.</p>';
+    }
+    (result.revisions || []).forEach((revision) => {
+      const item = document.createElement("article");
+      item.className = "workspace-comment-item";
+      const heading = document.createElement("div");
+      heading.className = "workspace-comment-meta";
+      const version = document.createElement("strong");
+      version.textContent = "Version " + revision.version + (revision.version === result.currentVersion ? " · actuelle" : "");
+      const date = document.createElement("time");
+      date.dateTime = revision.createdAt;
+      date.textContent = new Date(revision.createdAt).toLocaleString("fr-FR");
+      heading.append(version, date);
+      const author = document.createElement("p");
+      author.textContent = "Enregistrée par " + ([revision.author?.firstName, revision.author?.lastName].filter(Boolean).join(" ") || "un membre");
+      item.append(heading, author);
+      list.appendChild(item);
+    });
+    if (target) target.textContent = result.revisions.length + " version(s) conservée(s).";
+  } catch (error) {
+    if (target) target.textContent = error instanceof Error ? error.message : "Impossible de charger l’historique.";
+  }
+}
+
+$("workspace-revisions-refresh")?.addEventListener("click", () => { void loadDocumentRevisions(); });
 
 async function loadDocumentComments() {
   const list = $("workspace-comments-list");
@@ -354,6 +394,7 @@ async function saveCurrentDocument() {
     if (cloudNotice) delete cloudNotice.dataset.remoteVersion;
     await loadDocumentsKeepSelection();
     await loadDocumentComments();
+    await loadDocumentRevisions();
     status("Enregistré sur le serveur · version " + activeDocument.version + ".");
   } catch (error) {
     const message = error instanceof Error ? error.message : "Échec de l’enregistrement.";
@@ -638,9 +679,13 @@ function resetWorkspaceSession() {
   const members = $("workspace-members-list");
   const invitations = $("workspace-invitations-list");
   const comments = $("workspace-comments-list");
+  const revisions = $("workspace-revisions-list");
+  const revisionsStatus = $("workspace-revisions-status");
   if (members) members.innerHTML = '<p class="workspace-empty">Connectez-vous et sélectionnez un espace.</p>';
   if (invitations) invitations.replaceChildren();
   if (comments) comments.innerHTML = '<p class="workspace-empty">Ouvrez un document enregistré pour afficher les commentaires.</p>';
+  if (revisions) revisions.innerHTML = '<p class="workspace-empty">Ouvrez un document enregistré pour consulter son historique.</p>';
+  if (revisionsStatus) revisionsStatus.textContent = "Chaque sauvegarde crée une nouvelle version.";
   if ($("workspace-invite-form")) $("workspace-invite-form").hidden = true;
   if ($("workspace-comment-form")) $("workspace-comment-form").hidden = true;
   status("Session fermée. Les espaces partagés ne sont plus affichés.");
