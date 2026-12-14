@@ -9,7 +9,7 @@ const defs=[
 ["resultats","Résultats","Notes et résultats","grades",["etudiant"]],
 ["assiduite","Assiduité","Présences et absences","attendance",["etudiant","enseignant","administration"]],
 ["finances","Finances","Frais et situation financière","wallet",["etudiant","administration"]],
-["cours","Mes cours","Supports et matières","book",["etudiant","enseignant"]],
+["cours","Mes cours","Cours en ligne et classes virtuelles","book",["etudiant","enseignant","administration"]],
 ["travaux","Travaux","Devoirs et projets","task",["etudiant","enseignant"]],
 ["messages","Communication","Messages académiques","chat",["etudiant","enseignant","administration"]],
 ["enseignant","Espace enseignant","Outils pédagogiques","book",["enseignant"]],
