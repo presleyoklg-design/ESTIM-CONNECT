@@ -48,3 +48,20 @@
 .module-quick-access button,.module-role-banner select,.module-search{text-rendering:optimizeLegibility}
 .module-tile:focus-visible,.academic-overview-links button:focus-visible{outline:2px solid rgba(18,126,42,.72);outline-offset:3px}
 @media(min-resolution:1.5dppx){.module-tile-icon svg,.module-list-icon svg{stroke-width:1.8}}
+
+
+/* ESTIM LEARNING */
+.learning-toolbar{display:flex;align-items:center;gap:12px;margin:18px 0}
+.learning-toolbar .module-search{flex:1;min-width:0}
+.learning-course-item{width:100%;text-align:left;display:flex;align-items:center;gap:14px;cursor:pointer}
+.learning-course-item>span:nth-child(2){flex:1;min-width:0}
+.learning-course-item .module-status{white-space:nowrap}
+.learning-session{padding:16px;margin:12px 0;border:1px solid rgba(18,75,53,.14);border-radius:14px;background:rgba(18,75,53,.035)}
+.learning-session a{display:inline-block;margin-top:8px;color:#124b35;font-weight:700;text-decoration:underline}
+.learning-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}
+.learning-form label{display:grid;gap:6px;font-size:.9rem;font-weight:650;color:#234638}
+.learning-form input,.learning-form textarea{width:100%;min-width:0;padding:12px;border:1px solid rgba(18,75,53,.2);border-radius:10px;background:#fff;color:#173b2d;font:inherit}
+.learning-form label:has(textarea){grid-column:1/-1}
+.learning-form button{justify-self:start}
+#learning-course-detail h4{margin:20px 0 10px;color:#124b35}
+@media(max-width:640px){.learning-toolbar{align-items:stretch}.learning-form{grid-template-columns:1fr}.learning-form label:has(textarea){grid-column:auto}.learning-course-item .module-status{font-size:.72rem}}
