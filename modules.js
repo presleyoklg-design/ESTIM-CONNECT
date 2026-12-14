@@ -34,7 +34,7 @@ const pages={
 resultats:'<div class="module-heading"><span class="eyebrow">DOSSIER ACADÉMIQUE</span><h2>Notes et résultats</h2><p>Suivez vos évaluations et votre progression.</p></div>'+stat("Année académique","2026–2027","Moyenne générale") +panel("Relevé des évaluations",table(["Matière","Évaluation","Note","Session","Statut"],[["Management","Contrôle continu","—","À venir","Non publié"],["Comptabilité","Examen","—","À venir","Non publié"],["Informatique","Projet","—","À venir","Non publié"]]),"Les notes officielles ne sont pas connectées à une base de données."),
 assiduite:'<div class="module-heading"><span class="eyebrow">SUIVI PÉDAGOGIQUE</span><h2>Présences et assiduité</h2><p>Consultez le suivi des cours et des justificatifs.</p></div>'+stat("Présences","—","Absences")+panel("Historique des séances",empty,"Le pointage et la validation des justificatifs nécessitent un accès enseignant ou administratif sécurisé."),
 finances:'<div class="module-heading"><span class="eyebrow">DOSSIER ADMINISTRATIF</span><h2>Situation financière</h2><p>Retrouvez les informations relatives à vos frais de scolarité.</p></div>'+stat("Frais prévus","Non renseignés","Montant réglé")+panel("Historique des opérations",empty,"Aucun paiement n’est effectué dans cette démonstration. Les données financières devront être validées par l’administration."),
-cours:'<div class="module-heading"><span class="eyebrow">RESSOURCES PÉDAGOGIQUES</span><h2>Mes cours</h2><p>Retrouvez les matières et supports de votre filière.</p></div><input class="module-search" id="course-filter" type="search" placeholder="Rechercher une matière…"><div id="course-list" class="module-list">'+["Management","Comptabilité","Informatique"].map(n=>'<article class="module-list-item"><span class="module-list-icon">'+icon("book")+'</span><div><strong>'+n+'</strong><small>Support de cours à publier</small></div><span class="module-status">En attente</span></article>').join("")+'</div><p class="module-note">Les fichiers de cours seront accessibles après publication par les enseignants.</p>',
+cours:'<div class="module-heading"><span class="eyebrow">ESTIM LEARNING</span><h2>Mes cours en ligne</h2><p>Retrouvez vos cours attribués, les séances à venir et les accès aux classes virtuelles.</p></div><div class="learning-toolbar"><input class="module-search" id="course-filter" type="search" placeholder="Rechercher un cours…"><button type="button" class="workspace-action" id="learning-refresh">Actualiser</button></div><p id="learning-status" class="module-note" role="status" aria-live="polite">Chargement des cours depuis le serveur…</p><div id="course-list" class="module-list"><div class="module-empty">Chargement…</div></div><section id="learning-course-detail" class="module-panel" hidden></section><section id="learning-teacher-tools" class="module-panel" hidden><h3>Créer un cours</h3><p>Publiez une matière dans votre espace pédagogique.</p><form id="learning-course-form" class="learning-form"><label>Titre du cours<input name="title" required minlength="3" maxlength="160" placeholder="Ex. Gestion des ressources humaines"></label><label>Code du cours<input name="code" maxlength="32" placeholder="Ex. GRH-L3-01"></label><label>Filière<input name="programme" maxlength="120" placeholder="Ex. GRH"></label><label>Niveau<input name="studyLevel" maxlength="80" placeholder="Ex. Licence 3"></label><label>Description<textarea name="description" maxlength="4000" rows="3" placeholder="Objectifs et contenu du cours"></textarea></label><button class="workspace-action" type="submit">Créer le cours</button></form></section>',
 travaux:'<div class="module-heading"><span class="eyebrow">ÉVALUATIONS ET PROJETS</span><h2>Devoirs et travaux</h2><p>Suivez les consignes, échéances et remises de vos travaux.</p></div>'+panel("Travaux à effectuer",empty,"La remise de fichiers, les délais et les corrections nécessitent un stockage sécurisé."),
 messages:'<div class="module-heading"><span class="eyebrow">ÉCHANGES ACADÉMIQUES</span><h2>Communication</h2><p>Un espace prévu pour les échanges entre étudiants, enseignants et administration.</p></div>'+panel("Boîte de réception",empty,"La messagerie sera activée avec une authentification et des règles de confidentialité côté serveur."),
 enseignant:'<div class="module-heading"><span class="eyebrow">ESPACE PROFESSIONNEL</span><h2>Espace enseignant</h2><p>Outils de suivi pédagogique et de gestion des cours.</p></div><div class="module-card-grid"><button class="module-tile" data-view="cours"><strong>Mes cours</strong><small>Supports et matières</small></button><button class="module-tile" data-view="assiduite"><strong>Présences</strong><small>Suivi des séances</small></button><button class="module-tile" data-view="travaux"><strong>Évaluations</strong><small>Devoirs et corrections</small></button></div>'+panel("Outils enseignants","<p>Publication de cours, saisie des notes, suivi des présences et accompagnement des étudiants.</p>","Aucune note ni présence ne peut être modifiée dans cette démonstration."),
@@ -46,6 +46,60 @@ parametres:'<div class="module-heading"><span class="eyebrow">COMPTE ET PRÉFÉR
 defs.forEach(d=>{const sec=document.createElement("section");sec.className="view module-view";sec.id=d[0];sec.setAttribute("aria-label",d[1]);sec.innerHTML=pages[d[0]];content.appendChild(sec);});
 document.addEventListener("click",e=>{const b=e.target.closest("[data-view]");if(b&&titles[b.dataset.view]&&(b.classList.contains("module-nav-btn")||b.classList.contains("module-tile")||b===mobileBtn)){e.preventDefault();window.navigate(b.dataset.view);}});
 document.addEventListener("input",e=>{if(e.target.id==="course-filter"){const q=e.target.value.toLocaleLowerCase("fr");document.querySelectorAll("#course-list .module-list-item").forEach(x=>x.hidden=!x.textContent.toLocaleLowerCase("fr").includes(q));}});
+
+const learningEscape=(value)=>String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+let learningCourses=[];
+async function loadLearningCourses(){
+ const list=document.getElementById("course-list"),status=document.getElementById("learning-status"),tools=document.getElementById("learning-teacher-tools");
+ if(!list)return;
+ const user=window.estimCurrentUser;
+ if(!user){list.innerHTML='<div class="module-empty">Connectez-vous avec votre compte ESTIM pour consulter les cours qui vous sont attribués.</div>';status.textContent="Session requise.";tools.hidden=true;return;}
+ tools.hidden=!["TEACHER","ADMIN","SUPER_ADMIN"].includes(user.role);
+ try{
+  const data=await window.estimApiRequest("/api/learning/courses");
+  learningCourses=data.courses||[];
+  status.textContent=learningCourses.length+" cours disponible(s) dans votre espace.";
+  renderLearningCourses();
+ }catch(error){status.textContent=error.message;list.innerHTML='<div class="module-empty">Impossible de charger les cours. Le service peut être indisponible.</div>';}
+}
+function renderLearningCourses(){
+ const list=document.getElementById("course-list");if(!list)return;
+ const q=(document.getElementById("course-filter")?.value||"").toLocaleLowerCase("fr");
+ const rows=learningCourses.filter(course=>(course.title+" "+(course.code||"")+" "+(course.programme||"")).toLocaleLowerCase("fr").includes(q));
+ list.innerHTML=rows.length?rows.map(course=>'<button type="button" class="module-list-item learning-course-item" data-learning-course="'+learningEscape(course.id)+'"><span class="module-list-icon">'+icon("book")+'</span><span><strong>'+learningEscape(course.title)+'</strong><small>'+learningEscape(course.code||"Cours")+" · "+learningEscape(course.programme||"Filière non précisée")+'</small></span><span class="module-status">'+Number(course._count?.sessions||0)+' séance(s)</span></button>').join(""):'<div class="module-empty">Aucun cours ne correspond à votre recherche.</div>';
+}
+async function openLearningCourse(id){
+ const panel=document.getElementById("learning-course-detail");if(!panel)return;
+ panel.hidden=false;panel.innerHTML="<h3>Chargement du cours…</h3>";
+ try{
+  const data=await window.estimApiRequest("/api/learning/courses/"+encodeURIComponent(id));
+  const course=data.course;
+  const sessions=course.sessions||[];
+  panel.innerHTML='<h3>'+learningEscape(course.title)+'</h3><p>'+learningEscape(course.description||"Aucune description publiée.")+'</p><p class="module-note">Enseignant : '+learningEscape(course.teacher?[course.teacher.firstName,course.teacher.lastName].filter(Boolean).join(" "):"À désigner")+'</p><h4>Séances et classes virtuelles</h4>'+(sessions.length?sessions.map(s=>'<article class="learning-session"><strong>'+new Date(s.startsAt).toLocaleString("fr-FR")+'</strong><p>Fin : '+new Date(s.endsAt).toLocaleString("fr-FR")+'</p><p>'+learningEscape(s.notes||"")+'</p>'+(s.room&&/^https:\/\//i.test(s.room)?'<a href="'+learningEscape(s.room)+'" target="_blank" rel="noopener noreferrer">Rejoindre la classe virtuelle ↗</a>':'<span>'+learningEscape(s.room||"Lien ou salle non communiqué")+'</span>')+'</article>').join(""):'<div class="module-empty">Aucune séance publiée pour ce cours.</div>');
+  if(["TEACHER","ADMIN","SUPER_ADMIN"].includes(window.estimCurrentUser?.role)){
+   panel.insertAdjacentHTML("beforeend",'<h4>Programmer une séance</h4><form id="learning-session-form" class="learning-form" data-course-id="'+learningEscape(id)+'"><label>Début<input name="startsAt" type="datetime-local" required></label><label>Fin<input name="endsAt" type="datetime-local" required></label><label>Lien de classe virtuelle ou salle<input name="room" maxlength="500" placeholder="https://… ou salle"></label><label>Consignes<textarea name="notes" rows="2" maxlength="2000"></textarea></label><button class="workspace-action" type="submit">Publier la séance</button></form>');
+  }
+ }catch(error){panel.innerHTML='<p class="module-note">'+learningEscape(error.message)+'</p>';}
+}
+document.addEventListener("click",e=>{
+ const courseButton=e.target.closest("[data-learning-course]");
+ if(courseButton)openLearningCourse(courseButton.dataset.learningCourse);
+ if(e.target.closest("#learning-refresh"))loadLearningCourses();
+});
+document.addEventListener("input",e=>{if(e.target.id==="course-filter")renderLearningCourses();});
+document.addEventListener("submit",async e=>{
+ if(e.target.id==="learning-course-form"){
+  e.preventDefault();const form=e.target;const payload=Object.fromEntries(new FormData(form).entries());
+  try{await window.estimApiRequest("/api/learning/courses",{method:"POST",body:JSON.stringify(payload)});form.reset();await loadLearningCourses();const s=document.getElementById("learning-status");if(s)s.textContent="Cours créé et enregistré."; }catch(error){const s=document.getElementById("learning-status");if(s)s.textContent=error.message;}
+ }
+ if(e.target.id==="learning-session-form"){
+  e.preventDefault();const form=e.target;const values=Object.fromEntries(new FormData(form).entries());
+  const payload={...values,startsAt:new Date(values.startsAt).toISOString(),endsAt:new Date(values.endsAt).toISOString()};
+  try{await window.estimApiRequest("/api/learning/courses/"+encodeURIComponent(form.dataset.courseId)+"/sessions",{method:"POST",body:JSON.stringify(payload)});await openLearningCourse(form.dataset.courseId);}catch(error){const p=document.getElementById("learning-course-detail");if(p)p.insertAdjacentHTML("beforeend",'<p class="module-note">'+learningEscape(error.message)+'</p>');}
+ }
+});
+window.addEventListener("estim:auth-changed",()=>{if(document.getElementById("cours")?.classList.contains("active"))loadLearningCourses();});
+document.addEventListener("click",e=>{const b=e.target.closest('[data-view="cours"]');if(b)setTimeout(loadLearningCourses,0);});
 
 document.addEventListener("change",e=>{if(e.target.matches(".admission-doc-check")){const checks=[...document.querySelectorAll(".admission-doc-check")],done=checks.filter(x=>x.checked).length,total=checks.length,pct=total?Math.round(done/total*100):0;const count=document.getElementById("admission-doc-count"),label=document.getElementById("admission-progress-label"),value=document.getElementById("admission-progress-value"),bar=document.getElementById("admission-progress-bar");if(count)count.textContent=done+" / "+total;if(label)label.textContent=done+" pièce"+(done>1?"s":"")+" sur "+total+" préparée"+(done>1?"s":"");if(value)value.textContent=pct+" %";if(bar)bar.style.width=pct+"%";}});
 
