@@ -69,6 +69,15 @@ navButtons.forEach(button => {
     navigate(button.dataset.view);
   });
 });
+ 
+// Accès prioritaire aux Paramètres, même si le menu est reconstruit dynamiquement.
+document.addEventListener("click", event => {
+  const settingsButton = event.target.closest('[data-view="parametres"]');
+  if (!settingsButton) return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  navigate("parametres");
+}, true);
 
 // Navigation robuste vers Cours en ligne, y compris les boutons statiques du menu.
 window.navigate = navigate;
