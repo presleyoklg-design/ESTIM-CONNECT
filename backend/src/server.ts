@@ -269,6 +269,33 @@ export async function buildApp(options: BuildAppOptions = {}) {
     return { members: workspace.members, canManage: workspace.ownerId === user.id };
   });
 
+  app.patch("/api/workspaces/:workspaceId/members/:memberId", async (request, reply) => {
+    if (!database?.workspace || !database.workspaceMember) return reply.code(503).send({ error: "WORKSPACE_UNAVAILABLE" });
+    const user = await getAuthenticatedUser(request);
+    if (!user) return reply.code(401).send({ error: "UNAUTHENTICATED" });
+    const { workspaceId, memberId } = request.params as { workspaceId: string; memberId: string };
+    const workspace = await database.workspace.findFirst({
+      where: { id: workspaceId, ownerId: user.id, archivedAt: null },
+      select: { id: true }
+    });
+    if (!workspace) return reply.code(404).send({ error: "WORKSPACE_NOT_FOUND" });
+    const input = z.object({ role: z.enum(["EDITOR", "COMMENTER", "VIEWER"]) }).safeParse(request.body);
+    if (!input.success) return reply.code(400).send({ error: "INVALID_REQUEST" });
+    const member = await database.workspaceMember.findFirst({
+      where: { id: memberId, workspaceId },
+      select: { id: true, role: true, userId: true }
+    });
+    if (!member || member.role === "OWNER" || member.userId === user.id) {
+      return reply.code(404).send({ error: "MEMBER_NOT_FOUND" });
+    }
+    const updated = await database.workspaceMember.update({
+      where: { id: member.id },
+      data: { role: input.data.role },
+      select: { id: true, userId: true, role: true, joinedAt: true }
+    });
+    return { member: updated };
+  });
+
   app.delete("/api/workspaces/:workspaceId/members/:memberId", async (request, reply) => {
     if (!database?.workspace || !database.workspaceMember) return reply.code(503).send({ error: "WORKSPACE_UNAVAILABLE" });
     const user = await getAuthenticatedUser(request);
