@@ -278,6 +278,63 @@ export async function buildApp(options: BuildAppOptions = {}) {
     return reply.code(201).send({ session });
   });
 
+  // Gestion des inscriptions ESTIM LEARNING — réservée aux enseignants du cours et à l'administration.
+  app.get("/api/learning/courses/:courseId/enrolments", async (request, reply) => {
+    if (!database?.course || !database.enrolment) return reply.code(503).send({ error: "LEARNING_UNAVAILABLE" });
+    const user = await getAuthenticatedUser(request);
+    if (!user) return reply.code(401).send({ error: "UNAUTHENTICATED" });
+    const { courseId } = request.params as { courseId: string };
+    const course = await database.course.findUnique({ where: { id: courseId }, select: { id: true, teacherId: true } });
+    if (!course) return reply.code(404).send({ error: "COURSE_NOT_FOUND" });
+    if (course.teacherId !== user.id && !["ADMIN", "SUPER_ADMIN"].includes(user.role)) return reply.code(403).send({ error: "INSUFFICIENT_PERMISSIONS" });
+    const enrolments = await database.enrolment.findMany({
+      where: { courseId },
+      orderBy: { createdAt: "desc" },
+      include: { student: { include: { user: { select: { firstName: true, lastName: true, email: true } } } } }
+    });
+    return { enrolments: enrolments.map(item => ({
+      id: item.id, studentId: item.studentId, studentNumber: item.student.studentNumber,
+      firstName: item.student.user.firstName, lastName: item.student.user.lastName,
+      programme: item.student.programme, studyLevel: item.student.studyLevel,
+      enrolledAt: item.createdAt
+    })) };
+  });
+
+  app.post("/api/learning/courses/:courseId/enrolments", async (request, reply) => {
+    if (!database?.course || !database.enrolment || !database.student) return reply.code(503).send({ error: "LEARNING_UNAVAILABLE" });
+    const user = await getAuthenticatedUser(request);
+    if (!user) return reply.code(401).send({ error: "UNAUTHENTICATED" });
+    const { courseId } = request.params as { courseId: string };
+    const course = await database.course.findUnique({ where: { id: courseId }, select: { id: true, teacherId: true } });
+    if (!course) return reply.code(404).send({ error: "COURSE_NOT_FOUND" });
+    if (course.teacherId !== user.id && !["ADMIN", "SUPER_ADMIN"].includes(user.role)) return reply.code(403).send({ error: "INSUFFICIENT_PERMISSIONS" });
+    const parsed = z.object({ studentNumber: z.string().trim().min(2).max(64) }).safeParse(request.body);
+    if (!parsed.success) return reply.code(400).send({ error: "INVALID_STUDENT_NUMBER" });
+    const student = await database.student.findUnique({ where: { studentNumber: parsed.data.studentNumber } });
+    if (!student) return reply.code(404).send({ error: "STUDENT_NOT_FOUND", message: "Aucun étudiant ne correspond à ce matricule." });
+    try {
+      const enrolment = await database.enrolment.create({ data: { courseId, studentId: student.id } });
+      return reply.code(201).send({ enrolment: { id: enrolment.id, studentNumber: student.studentNumber } });
+    } catch (error) {
+      if ((error as { code?: string })?.code === "P2002") return reply.code(409).send({ error: "ALREADY_ENROLLED", message: "Cet étudiant est déjà inscrit à ce cours." });
+      throw error;
+    }
+  });
+
+  app.delete("/api/learning/courses/:courseId/enrolments/:enrolmentId", async (request, reply) => {
+    if (!database?.course || !database.enrolment) return reply.code(503).send({ error: "LEARNING_UNAVAILABLE" });
+    const user = await getAuthenticatedUser(request);
+    if (!user) return reply.code(401).send({ error: "UNAUTHENTICATED" });
+    const { courseId, enrolmentId } = request.params as { courseId: string; enrolmentId: string };
+    const course = await database.course.findUnique({ where: { id: courseId }, select: { id: true, teacherId: true } });
+    if (!course) return reply.code(404).send({ error: "COURSE_NOT_FOUND" });
+    if (course.teacherId !== user.id && !["ADMIN", "SUPER_ADMIN"].includes(user.role)) return reply.code(403).send({ error: "INSUFFICIENT_PERMISSIONS" });
+    const enrolment = await database.enrolment.findFirst({ where: { id: enrolmentId, courseId }, select: { id: true } });
+    if (!enrolment) return reply.code(404).send({ error: "ENROLMENT_NOT_FOUND" });
+    await database.enrolment.delete({ where: { id: enrolment.id } });
+    return reply.code(204).send();
+  });
+
   // Course content: teacher-owned publication, enrolled-student reading.
   app.post("/api/learning/courses/:courseId/lessons", async (request, reply) => {
     if (!database?.course || !database.courseLesson) return reply.code(503).send({ error: "LEARNING_UNAVAILABLE" });
