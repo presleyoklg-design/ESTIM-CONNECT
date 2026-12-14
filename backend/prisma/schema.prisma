@@ -54,6 +54,7 @@ model User {
   workspaceRevisions WorkspaceRevision[]
   workspaceComments WorkspaceComment[]
   sessions Session[]
+  notifications Notification[]
 
   @@index([role, status])
 }
@@ -375,4 +376,19 @@ model LessonProgress {
 
   @@unique([studentId, lessonId])
   @@index([lessonId])
+}
+
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  title     String
+  body      String
+  type      String   @default("INFO")
+  readAt    DateTime?
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([userId, readAt])
 }
