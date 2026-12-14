@@ -16,6 +16,7 @@ const titles = {
 };
 
 let student = null;
+window.estimCurrentUser = null;
 let toastTimer;
 
 function showToast(message) {
@@ -31,6 +32,10 @@ function showToast(message) {
 function navigate(viewName, options = {}) {
   const target = document.getElementById(viewName);
   if (!target || !titles[viewName]) return;
+  if (typeof window.estimCanAccessView === "function" && !window.estimCanAccessView(viewName)) {
+    showToast("Ce service est réservé aux comptes autorisés.");
+    return;
+  }
 
   const currentView = document.querySelector(".view.active")?.id;
   if (currentView === viewName) return;
@@ -114,6 +119,8 @@ async function apiRequest(path, options = {}) {
 }
 
 function applyAuthenticatedUser(user) {
+  window.estimCurrentUser = user;
+  window.dispatchEvent(new CustomEvent("estim:auth-changed", { detail: { user } }));
   student = {
     nom: user.lastName || "",
     prenom: user.firstName || "",
@@ -212,6 +219,8 @@ document.getElementById("logout-btn")?.addEventListener("click", async () => {
   catch { /* La session locale est supprimée même si le serveur est momentanément inaccessible. */ }
   setSessionToken(null);
   student = null;
+  window.estimCurrentUser = null;
+  window.dispatchEvent(new CustomEvent("estim:auth-changed", { detail: { user: null } }));
   document.getElementById("profile-name").textContent = "Étudiant ESTIM";
   document.getElementById("profile-email").textContent = "Aucune session ouverte";
   document.getElementById("profile-filiere").textContent = "Non renseignée";
