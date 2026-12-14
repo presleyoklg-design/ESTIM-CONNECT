@@ -2,7 +2,7 @@ name: ESTIM CONNECT - vérifications
 
 on:
   push:
-    branches: [main, refonte-institutionnelle]
+    branches: [main, refonte-institutionnelle, "implementation/**"]
   pull_request:
     branches: [main]
 
