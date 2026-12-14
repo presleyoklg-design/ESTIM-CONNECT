@@ -249,6 +249,26 @@ async function loadDocumentRevisions() {
       const author = document.createElement("p");
       author.textContent = "Enregistrée par " + ([revision.author?.firstName, revision.author?.lastName].filter(Boolean).join(" ") || "un membre");
       item.append(heading, author);
+      if (result.canRestore && revision.version !== result.currentVersion) {
+        const restore = document.createElement("button");
+        restore.type = "button";
+        restore.className = "workspace-action workspace-action-secondary";
+        restore.textContent = "Restaurer cette version";
+        restore.addEventListener("click", async () => {
+          if (!confirm("Restaurer cette version ? Le contenu actuel sera conservé dans l’historique comme une nouvelle version.")) return;
+          restore.disabled = true;
+          try {
+            const restored = await apiRequest("/api/workspaces/" + encodeURIComponent(activeWorkspaceId) + "/documents/" + encodeURIComponent(activeDocument.id) + "/revisions/" + encodeURIComponent(revision.id) + "/restore", { method: "POST" });
+            activeDocument = restored.document;
+            await openDocument(activeDocument.id);
+            status("Version " + restored.restoredFromVersion + " restaurée. Une nouvelle version a été créée.", target);
+          } catch (error) {
+            status(error instanceof Error ? error.message : "Impossible de restaurer cette version.", target);
+            restore.disabled = false;
+          }
+        });
+        item.appendChild(restore);
+      }
       list.appendChild(item);
     });
     if (target) target.textContent = result.revisions.length + " version(s) conservée(s).";
