@@ -20,7 +20,7 @@ const envSchema = z.object({
 const env = envSchema.parse(process.env);
 
 type DatabaseClient = Pick<PrismaClient, "$queryRawUnsafe" | "$disconnect"> &
-  Partial<Pick<PrismaClient, "user" | "session" | "workspace" | "workspaceMember" | "workspaceInvitation" | "workspaceDocument" | "workspaceRevision" | "workspaceComment" | "course" | "classSession" | "enrolment" | "student" | "courseLesson" | "courseResource" | "courseQuiz" | "quizAttempt" | "lessonProgress" | "notification" | "userPreference">>;
+  Partial<Pick<PrismaClient, "user" | "session" | "workspace" | "workspaceMember" | "workspaceInvitation" | "workspaceDocument" | "workspaceRevision" | "workspaceComment" | "course" | "classSession" | "enrolment" | "student" | "courseLesson" | "courseResource" | "courseQuiz" | "quizAttempt" | "lessonProgress" | "notification" | "userPreference" | "favorite">>;
 type BuildAppOptions = { database?: DatabaseClient | null };
 
 const SESSION_DURATION_MS = 12 * 60 * 60 * 1000;
@@ -253,6 +253,49 @@ export async function buildApp(options: BuildAppOptions = {}) {
       update: data
     });
     return { success: true, theme: saved.theme, layout: saved.layout, notificationCategories: JSON.parse(saved.notificationCategories), shortcuts: JSON.parse(saved.shortcuts), updatedAt: saved.updatedAt };
+  });
+
+  // Favoris personnels — les favoris restent strictement privés au compte connecté.
+  app.get("/api/favorites", async (request, reply) => {
+    if (!database?.favorite) return reply.code(503).send({ error: "FAVORITES_UNAVAILABLE" });
+    const user = await getAuthenticatedUser(request);
+    if (!user) return reply.code(401).send({ error: "UNAUTHENTICATED" });
+    const favorites = await database.favorite.findMany({
+      where: { userId: user.id },
+      orderBy: { createdAt: "desc" },
+      take: 100,
+      select: { id: true, targetType: true, targetId: true, title: true, createdAt: true }
+    });
+    return { favorites };
+  });
+
+  app.post("/api/favorites", async (request, reply) => {
+    if (!database?.favorite) return reply.code(503).send({ error: "FAVORITES_UNAVAILABLE" });
+    const user = await getAuthenticatedUser(request);
+    if (!user) return reply.code(401).send({ error: "UNAUTHENTICATED" });
+    const input = z.object({
+      targetType: z.enum(["ANNOUNCEMENT", "DOCUMENT"]),
+      targetId: z.string().trim().min(1).max(120),
+      title: z.string().trim().min(1).max(180)
+    }).strict().safeParse(request.body);
+    if (!input.success) return reply.code(400).send({ error: "INVALID_FAVORITE" });
+    const favorite = await database.favorite.upsert({
+      where: { userId_targetType_targetId: { userId: user.id, targetType: input.data.targetType, targetId: input.data.targetId } },
+      create: { userId: user.id, ...input.data },
+      update: { title: input.data.title },
+      select: { id: true, targetType: true, targetId: true, title: true, createdAt: true }
+    });
+    return reply.code(201).send({ success: true, favorite });
+  });
+
+  app.delete("/api/favorites/:favoriteId", async (request, reply) => {
+    if (!database?.favorite) return reply.code(503).send({ error: "FAVORITES_UNAVAILABLE" });
+    const user = await getAuthenticatedUser(request);
+    if (!user) return reply.code(401).send({ error: "UNAUTHENTICATED" });
+    const { favoriteId } = request.params as { favoriteId: string };
+    const deleted = await database.favorite.deleteMany({ where: { id: favoriteId, userId: user.id } });
+    if (!deleted.count) return reply.code(404).send({ error: "FAVORITE_NOT_FOUND" });
+    return { success: true };
   });
 
   // Notifications personnelles — lecture, acquittement et diffusion administrative.
