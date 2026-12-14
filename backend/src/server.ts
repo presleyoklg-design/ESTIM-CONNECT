@@ -484,7 +484,7 @@ export async function buildApp(options: BuildAppOptions = {}) {
   });
 
   app.post("/api/workspaces/:workspaceId/documents", async (request, reply) => {
-    if (!database?.workspaceMember || !database.workspaceDocument) return reply.code(503).send({ error: "DOCUMENTS_UNAVAILABLE" });
+    if (!database?.workspaceMember || !database.workspaceDocument || !database.workspaceRevision) return reply.code(503).send({ error: "DOCUMENTS_UNAVAILABLE" });
     const user = await getAuthenticatedUser(request);
     if (!user) return reply.code(401).send({ error: "UNAUTHENTICATED" });
     const { workspaceId } = request.params as { workspaceId: string };
