@@ -250,13 +250,6 @@ document.getElementById("logout-btn")?.addEventListener("click", async () => {
   navigate("connexion");
 });
 
-// Bouton de notifications
-document.getElementById("notification-btn").addEventListener("click", () => {
-  showToast("Vous n'avez aucune nouvelle notification.");
-});
-    
-
-
 // Navigation de l'emploi du temps par jour
 (() => {
   const dayNames = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi"];
