@@ -70,6 +70,16 @@ navButtons.forEach(button => {
   });
 });
 
+// Navigation robuste vers Cours en ligne, y compris les boutons statiques du menu.
+window.navigate = navigate;
+document.addEventListener("click", event => {
+  const courseButton = event.target.closest('[data-view="cours"]');
+  if (courseButton) {
+    event.preventDefault();
+    navigate("cours");
+  }
+});
+
 // Le bouton Retour du navigateur ou d'Android retrouve l'écran précédent.
 window.addEventListener("popstate", () => {
   const requestedView = window.location.hash.replace("#", "");
