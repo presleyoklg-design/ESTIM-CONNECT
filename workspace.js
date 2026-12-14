@@ -451,7 +451,7 @@ async function loadWorkspaceMembers() {
         const email = document.createElement("span");
         email.textContent = member.user?.email || "";
         const role = document.createElement("small");
-        role.textContent = ({ OWNER: "Propriétaire", EDITOR: "Modification", COMMENTER: "Commentaire (fonction à venir)", VIEWER: "Lecture seule" })[member.role] || member.role;
+        role.textContent = ({ OWNER: "Propriétaire", EDITOR: "Modification", COMMENTER: "Commentaire", VIEWER: "Lecture seule" })[member.role] || member.role;
         item.append(name, email, role);
         if (result.canManage && member.role !== "OWNER") {
           const remove = document.createElement("button");
@@ -593,7 +593,50 @@ if (oldMemoryBody) $("workspace-memory-editor").innerHTML = safeHtml(oldMemoryBo
 document.querySelectorAll("[data-cell]").forEach((cell) => { cell.value = read("sheet-" + cell.dataset.cell); });
 
 
+function resetWorkspaceSession() {
+  activeWorkspaceId = "";
+  activeDocument = null;
+  workspaces = [];
+  documents = [];
+  if (workspacePicker) {
+    workspacePicker.replaceChildren(new Option("Connexion requise", ""));
+    workspacePicker.value = "";
+  }
+  if (documentPicker) {
+    documentPicker.replaceChildren(new Option("Aucun document", ""));
+    documentPicker.value = "";
+  }
+  populateDocument(null);
+  const members = $("workspace-members-list");
+  const invitations = $("workspace-invitations-list");
+  const comments = $("workspace-comments-list");
+  if (members) members.innerHTML = '<p class="workspace-empty">Connectez-vous et sélectionnez un espace.</p>';
+  if (invitations) invitations.replaceChildren();
+  if (comments) comments.innerHTML = '<p class="workspace-empty">Ouvrez un document enregistré pour afficher les commentaires.</p>';
+  if ($("workspace-invite-form")) $("workspace-invite-form").hidden = true;
+  if ($("workspace-comment-form")) $("workspace-comment-form").hidden = true;
+  status("Session fermée. Les espaces partagés ne sont plus affichés.");
+}
+
+window.addEventListener("estim:auth-changed", (event) => {
+  if (event.detail?.user) {
+    const inviteToken = new URLSearchParams(location.search).get("workspaceInvite");
+    if (inviteToken) void acceptWorkspaceInviteFromUrl();
+    else void loadWorkspaceList();
+  } else {
+    resetWorkspaceSession();
+  }
+});
+
 document.querySelectorAll('[data-view="workspace"]').forEach((button) => button.addEventListener("click", () => { void loadWorkspaceList(); }));
-if (hasSession()) { void loadWorkspaceList(); void acceptWorkspaceInviteFromUrl(); }
-window.setInterval(() => { void loadDocumentComments(); void checkForRemoteDocumentChanges(); }, 6000);
+if (hasSession()) {
+  const inviteToken = new URLSearchParams(location.search).get("workspaceInvite");
+  if (inviteToken) void acceptWorkspaceInviteFromUrl();
+  else void loadWorkspaceList();
+}
+window.setInterval(() => {
+  if (!hasSession() || !activeWorkspaceId || !activeDocument?.id) return;
+  void loadDocumentComments();
+  void checkForRemoteDocumentChanges();
+}, 6000);
 })();
