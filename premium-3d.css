@@ -329,3 +329,61 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .course-card:hover, .announcement:hover, .document-resource:hover { transform: none; }
   .timetable-toolbar, .announcements-tools, .documents-tools { border-radius: 12px; }
 }
+
+
+/* Visuels 3D transparents : les icônes et le contenu restent toujours lisibles. */
+.welcome::before,
+.workspace-hero::before,
+.welcome::after,
+.workspace-hero::after {
+  background: transparent !important;
+  opacity: .48;
+  pointer-events: none;
+}
+.welcome::before,
+.workspace-hero::before {
+  border-color: rgba(255,255,255,.32);
+  box-shadow: 14px 14px 0 rgba(216,180,90,.055),
+              28px 28px 0 rgba(255,255,255,.025);
+}
+.welcome::after,
+.workspace-hero::after {
+  border-color: rgba(255,255,255,.32);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.12),
+              0 12px 24px rgba(0,0,0,.07);
+}
+.welcome-symbol {
+  background: transparent !important;
+  color: rgba(255,255,255,.82);
+  border-color: rgba(255,255,255,.32);
+  box-shadow: none;
+}
+.welcome > *,
+.workspace-hero > *,
+.stat-icon,
+.module-tile-icon,
+.module-list-icon,
+.notice-icon,
+.profile-detail-icon {
+  position: relative;
+  z-index: 2;
+}
+.stat-icon .ui-icon,
+.module-tile-icon .ui-icon,
+.module-list-icon .ui-icon,
+.notice-icon .ui-icon,
+.profile-detail-icon .ui-icon {
+  position: relative;
+  z-index: 3;
+  opacity: 1;
+  visibility: visible;
+}
+img.visual-3d,
+img.illustration-3d,
+img[data-visual="3d"],
+.visual-3d img,
+.illustration-3d img {
+  background: transparent !important;
+  object-fit: contain;
+  mix-blend-mode: normal;
+}
