@@ -459,3 +459,6 @@ html[data-theme="dark"] .nav-btn:hover { background:#263b30; }
  .settings-actions button { width:100%; }
  .settings-fields { grid-template-columns:1fr; }
 }
+
+@media (prefers-color-scheme: dark) { html[data-theme="system"] { color-scheme:dark; --ink:#e7eee9; --muted:#a8b6ad; --bg:#111a16; --white:#1b2922; --border:#34473c; --green-light:#20382c; --surface-glass:rgba(31,48,39,.9); } html[data-theme="system"] body { background:var(--bg); color:var(--ink); } html[data-theme="system"] .sidebar, html[data-theme="system"] .topbar, html[data-theme="system"] .module-panel, html[data-theme="system"] .module-tile, html[data-theme="system"] .stat-card, html[data-theme="system"] .workspace-card { background:var(--white); color:var(--ink); border-color:var(--border); } html[data-theme="system"] input, html[data-theme="system"] textarea, html[data-theme="system"] select { background:#17251e; color:var(--ink); border-color:var(--border); } }
+.settings-shortcut-links { display:flex; flex-wrap:wrap; gap:9px; margin-top:14px; }
