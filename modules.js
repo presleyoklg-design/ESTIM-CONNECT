@@ -158,11 +158,11 @@ const roleMap={STUDENT:"etudiant",TEACHER:"enseignant",ADMIN:"administration",SU
  function syncRole(user){
    activeRole=user&&roleMap[user.role]?roleMap[user.role]:null;
    const allowed=new Set(defs.filter(d=>activeRole&&d[4].includes(activeRole)).map(d=>d[0]));
-   document.querySelectorAll(".module-nav-btn:not([data-view=\"cours\"]),.module-quick-access [data-view]").forEach(b=>{b.hidden=!allowed.has(b.dataset.view);});
+   document.querySelectorAll(".module-nav-btn:not([data-view=\"cours\"]),.module-quick-access [data-view]").forEach(b=>{b.hidden=b.dataset.view==="parametres"?false:!allowed.has(b.dataset.view);});
    document.querySelectorAll('[data-view="cours"]').forEach(b=>{b.hidden=false; b.setAttribute("aria-label", activeRole&&allowed.has("cours") ? "Cours en ligne" : "Cours en ligne — accès réservé");});
    if(!activeRole&&document.querySelector(".view.module-view.active"))window.navigate("accueil");
  }
- window.estimCanAccessView=(viewName)=>{const definition=defs.find(d=>d[0]===viewName);return !definition||Boolean(activeRole&&definition[4].includes(activeRole));};
+ window.estimCanAccessView=(viewName)=>{if(viewName==="parametres")return true;const definition=defs.find(d=>d[0]===viewName);return !definition||Boolean(activeRole&&definition[4].includes(activeRole));};
  window.addEventListener("estim:auth-changed",event=>syncRole(event.detail?.user||null));
  syncRole(window.estimCurrentUser||null);
  const hash=location.hash.slice(1);if(titles[hash])window.navigate(hash,{updateHistory:false});
