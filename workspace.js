@@ -205,6 +205,7 @@ async function loadDocuments() {
 async function openDocument(id) {
   if (!id) {
     populateDocument(null);
+    await loadDocumentRevisions();
     status("Nouveau document : choisissez un outil puis enregistrez votre travail.");
     return;
   }
@@ -213,10 +214,70 @@ async function openDocument(id) {
     populateDocument(result.document);
     status("Document chargé depuis le serveur. Version " + result.document.version + ".");
     await loadDocumentComments();
+    await loadDocumentRevisions();
   } catch (error) {
     status(error instanceof Error ? error.message : "Impossible d’ouvrir ce document.");
   }
 }
+
+async function loadDocumentRevisions() {
+  const list = $("workspace-revisions-list");
+  const target = $("workspace-revisions-status");
+  if (!list || !activeWorkspaceId || !activeDocument?.id || !hasSession()) {
+    if (list) list.innerHTML = '<p class="workspace-empty">Ouvrez un document enregistré pour consulter son historique.</p>';
+    if (target) target.textContent = "Chaque sauvegarde crée une nouvelle version.";
+    return;
+  }
+  if (target) target.textContent = "Chargement de l’historique…";
+  try {
+    const result = await apiRequest("/api/workspaces/" + encodeURIComponent(activeWorkspaceId) + "/documents/" + encodeURIComponent(activeDocument.id) + "/revisions");
+    list.replaceChildren();
+    if (!result.revisions?.length) {
+      list.innerHTML = '<p class="workspace-empty">Aucune version archivée pour ce document.</p>';
+    }
+    (result.revisions || []).forEach((revision) => {
+      const item = document.createElement("article");
+      item.className = "workspace-comment-item";
+      const heading = document.createElement("div");
+      heading.className = "workspace-comment-meta";
+      const version = document.createElement("strong");
+      version.textContent = "Version " + revision.version + (revision.version === result.currentVersion ? " · actuelle" : "");
+      const date = document.createElement("time");
+      date.dateTime = revision.createdAt;
+      date.textContent = new Date(revision.createdAt).toLocaleString("fr-FR");
+      heading.append(version, date);
+      const author = document.createElement("p");
+      author.textContent = "Enregistrée par " + ([revision.author?.firstName, revision.author?.lastName].filter(Boolean).join(" ") || "un membre");
+      item.append(heading, author);
+      if (result.canRestore && revision.version !== result.currentVersion) {
+        const restore = document.createElement("button");
+        restore.type = "button";
+        restore.className = "workspace-action workspace-action-secondary";
+        restore.textContent = "Restaurer cette version";
+        restore.addEventListener("click", async () => {
+          if (!confirm("Restaurer cette version ? Le contenu actuel sera conservé dans l’historique comme une nouvelle version.")) return;
+          restore.disabled = true;
+          try {
+            const restored = await apiRequest("/api/workspaces/" + encodeURIComponent(activeWorkspaceId) + "/documents/" + encodeURIComponent(activeDocument.id) + "/revisions/" + encodeURIComponent(revision.id) + "/restore", { method: "POST" });
+            activeDocument = restored.document;
+            await openDocument(activeDocument.id);
+            status("Version " + restored.restoredFromVersion + " restaurée. Une nouvelle version a été créée.", target);
+          } catch (error) {
+            status(error instanceof Error ? error.message : "Impossible de restaurer cette version.", target);
+            restore.disabled = false;
+          }
+        });
+        item.appendChild(restore);
+      }
+      list.appendChild(item);
+    });
+    if (target) target.textContent = result.revisions.length + " version(s) conservée(s).";
+  } catch (error) {
+    if (target) target.textContent = error instanceof Error ? error.message : "Impossible de charger l’historique.";
+  }
+}
+
+$("workspace-revisions-refresh")?.addEventListener("click", () => { void loadDocumentRevisions(); });
 
 async function loadDocumentComments() {
   const list = $("workspace-comments-list");
@@ -354,6 +415,7 @@ async function saveCurrentDocument() {
     if (cloudNotice) delete cloudNotice.dataset.remoteVersion;
     await loadDocumentsKeepSelection();
     await loadDocumentComments();
+    await loadDocumentRevisions();
     status("Enregistré sur le serveur · version " + activeDocument.version + ".");
   } catch (error) {
     const message = error instanceof Error ? error.message : "Échec de l’enregistrement.";
@@ -451,9 +513,37 @@ async function loadWorkspaceMembers() {
         const email = document.createElement("span");
         email.textContent = member.user?.email || "";
         const role = document.createElement("small");
-        role.textContent = ({ OWNER: "Propriétaire", EDITOR: "Modification", COMMENTER: "Commentaire (fonction à venir)", VIEWER: "Lecture seule" })[member.role] || member.role;
+        role.textContent = ({ OWNER: "Propriétaire", EDITOR: "Modification", COMMENTER: "Commentaire", VIEWER: "Lecture seule" })[member.role] || member.role;
         item.append(name, email, role);
         if (result.canManage && member.role !== "OWNER") {
+          const rolePicker = document.createElement("select");
+          rolePicker.className = "workspace-role-picker";
+          rolePicker.setAttribute("aria-label", "Rôle de " + (name.textContent || "ce membre"));
+          [
+            ["EDITOR", "Modification"],
+            ["COMMENTER", "Commentaire"],
+            ["VIEWER", "Lecture seule"]
+          ].forEach(([value, label]) => rolePicker.add(new Option(label, value)));
+          rolePicker.value = member.role;
+          const saveRole = document.createElement("button");
+          saveRole.type = "button";
+          saveRole.className = "workspace-action workspace-action-secondary";
+          saveRole.textContent = "Modifier le rôle";
+          saveRole.addEventListener("click", async () => {
+            saveRole.disabled = true;
+            try {
+              await apiRequest("/api/workspaces/" + encodeURIComponent(activeWorkspaceId) + "/members/" + encodeURIComponent(member.id), {
+                method: "PATCH",
+                body: JSON.stringify({ role: rolePicker.value })
+              });
+              status("Rôle du membre mis à jour.", $("workspace-invite-status"));
+              await loadWorkspaceMembers();
+            } catch (error) {
+              status(error instanceof Error ? error.message : "Impossible de modifier le rôle.", $("workspace-invite-status"));
+              saveRole.disabled = false;
+            }
+          });
+          item.append(rolePicker, saveRole);
           const remove = document.createElement("button");
           remove.type = "button";
           remove.className = "workspace-action workspace-action-secondary";
@@ -593,7 +683,54 @@ if (oldMemoryBody) $("workspace-memory-editor").innerHTML = safeHtml(oldMemoryBo
 document.querySelectorAll("[data-cell]").forEach((cell) => { cell.value = read("sheet-" + cell.dataset.cell); });
 
 
+function resetWorkspaceSession() {
+  activeWorkspaceId = "";
+  activeDocument = null;
+  workspaces = [];
+  documents = [];
+  if (workspacePicker) {
+    workspacePicker.replaceChildren(new Option("Connexion requise", ""));
+    workspacePicker.value = "";
+  }
+  if (documentPicker) {
+    documentPicker.replaceChildren(new Option("Aucun document", ""));
+    documentPicker.value = "";
+  }
+  populateDocument(null);
+  const members = $("workspace-members-list");
+  const invitations = $("workspace-invitations-list");
+  const comments = $("workspace-comments-list");
+  const revisions = $("workspace-revisions-list");
+  const revisionsStatus = $("workspace-revisions-status");
+  if (members) members.innerHTML = '<p class="workspace-empty">Connectez-vous et sélectionnez un espace.</p>';
+  if (invitations) invitations.replaceChildren();
+  if (comments) comments.innerHTML = '<p class="workspace-empty">Ouvrez un document enregistré pour afficher les commentaires.</p>';
+  if (revisions) revisions.innerHTML = '<p class="workspace-empty">Ouvrez un document enregistré pour consulter son historique.</p>';
+  if (revisionsStatus) revisionsStatus.textContent = "Chaque sauvegarde crée une nouvelle version.";
+  if ($("workspace-invite-form")) $("workspace-invite-form").hidden = true;
+  if ($("workspace-comment-form")) $("workspace-comment-form").hidden = true;
+  status("Session fermée. Les espaces partagés ne sont plus affichés.");
+}
+
+window.addEventListener("estim:auth-changed", (event) => {
+  if (event.detail?.user) {
+    const inviteToken = new URLSearchParams(location.search).get("workspaceInvite");
+    if (inviteToken) void acceptWorkspaceInviteFromUrl();
+    else void loadWorkspaceList();
+  } else {
+    resetWorkspaceSession();
+  }
+});
+
 document.querySelectorAll('[data-view="workspace"]').forEach((button) => button.addEventListener("click", () => { void loadWorkspaceList(); }));
-if (hasSession()) { void loadWorkspaceList(); void acceptWorkspaceInviteFromUrl(); }
-window.setInterval(() => { void loadDocumentComments(); void checkForRemoteDocumentChanges(); }, 6000);
+if (hasSession()) {
+  const inviteToken = new URLSearchParams(location.search).get("workspaceInvite");
+  if (inviteToken) void acceptWorkspaceInviteFromUrl();
+  else void loadWorkspaceList();
+}
+window.setInterval(() => {
+  if (!hasSession() || !activeWorkspaceId || !activeDocument?.id) return;
+  void loadDocumentComments();
+  void checkForRemoteDocumentChanges();
+}, 6000);
 })();
