@@ -463,7 +463,52 @@ export async function buildApp(options: BuildAppOptions = {}) {
         author: { select: { id: true, firstName: true, lastName: true } }
       }
     });
-    return { revisions, currentVersion: document.version };
+    return { revisions, currentVersion: document.version, canRestore: ["OWNER", "EDITOR"].includes(membership.role) };
+  });
+
+  app.post("/api/workspaces/:workspaceId/documents/:documentId/revisions/:revisionId/restore", async (request, reply) => {
+    if (!database?.workspaceMember || !database.workspaceDocument || !database.workspaceRevision) {
+      return reply.code(503).send({ error: "REVISIONS_UNAVAILABLE" });
+    }
+    const user = await getAuthenticatedUser(request);
+    if (!user) return reply.code(401).send({ error: "UNAUTHENTICATED" });
+    const { workspaceId, documentId, revisionId } = request.params as { workspaceId: string; documentId: string; revisionId: string };
+    const membership = await database.workspaceMember.findUnique({
+      where: { workspaceId_userId: { workspaceId, userId: user.id } }
+    });
+    if (!membership) return reply.code(404).send({ error: "WORKSPACE_NOT_FOUND" });
+    if (!["OWNER", "EDITOR"].includes(membership.role)) {
+      return reply.code(403).send({ error: "INSUFFICIENT_PERMISSIONS" });
+    }
+    const current = await database.workspaceDocument.findFirst({
+      where: { id: documentId, workspaceId },
+      select: { id: true, version: true }
+    });
+    if (!current) return reply.code(404).send({ error: "DOCUMENT_NOT_FOUND" });
+    const revision = await database.workspaceRevision.findFirst({
+      where: { id: revisionId, workspaceId, documentId },
+      select: { id: true, version: true, content: true }
+    });
+    if (!revision) return reply.code(404).send({ error: "REVISION_NOT_FOUND" });
+    const changed = await database.workspaceDocument.updateMany({
+      where: { id: documentId, workspaceId, version: current.version },
+      data: { content: revision.content as Prisma.InputJsonValue, version: { increment: 1 } }
+    });
+    if (changed.count !== 1) return reply.code(409).send({ error: "VERSION_CONFLICT" });
+    const restored = await database.workspaceDocument.findFirst({
+      where: { id: documentId, workspaceId }
+    });
+    if (!restored) return reply.code(404).send({ error: "DOCUMENT_NOT_FOUND" });
+    await database.workspaceRevision.create({
+      data: {
+        workspaceId,
+        documentId,
+        authorId: user.id,
+        version: restored.version,
+        content: restored.content as Prisma.InputJsonValue
+      }
+    });
+    return { document: restored, restoredFromVersion: revision.version };
   });
 
   app.get("/api/workspaces/:workspaceId/documents/:documentId", async (request, reply) => {
