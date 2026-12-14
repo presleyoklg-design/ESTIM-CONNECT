@@ -1,0 +1,423 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  STUDENT
+  TEACHER
+  ADMIN
+  SUPER_ADMIN
+}
+
+enum AccountStatus {
+  PENDING
+  ACTIVE
+  SUSPENDED
+  ARCHIVED
+}
+
+enum AnnouncementStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum DocumentVisibility {
+  STUDENTS
+  TEACHERS
+  ALL_AUTHENTICATED
+}
+
+model User {
+  id           String        @id @default(cuid())
+  email        String        @unique
+  passwordHash String
+  firstName    String
+  lastName     String
+  role         UserRole      @default(STUDENT)
+  status       AccountStatus @default(PENDING)
+  student      Student?
+  teachingCourses Course[]
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  auditEvents  AuditLog[]    @relation("AuditActor")
+  ownedWorkspaces Workspace[] @relation("WorkspaceOwner")
+  workspaceMemberships WorkspaceMember[]
+  workspaceInvitationsSent WorkspaceInvitation[] @relation("InvitationSender")
+  workspaceInvitationsReceived WorkspaceInvitation[] @relation("InvitationRecipient")
+  workspaceDocumentsCreated WorkspaceDocument[] @relation("WorkspaceDocumentCreator")
+  workspaceRevisions WorkspaceRevision[]
+  workspaceComments WorkspaceComment[]
+  sessions Session[]
+  notifications Notification[]
+  preferences UserPreference?
+  favorites Favorite[]
+
+  @@index([role, status])
+}
+
+model Student {
+  id             String   @id @default(cuid())
+  userId         String   @unique
+  studentNumber  String?  @unique
+  programme      String?
+  studyLevel     String?
+  academicYear   String?
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  enrolments     Enrolment[]
+  lessonProgress LessonProgress[]
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+model Course {
+  id          String       @id @default(cuid())
+  code        String?      @unique
+  title       String
+  description String?
+  programme   String?
+  studyLevel  String?
+  teacherId   String?
+  teacher     User?        @relation(fields: [teacherId], references: [id], onDelete: SetNull)
+  enrolments  Enrolment[]
+  sessions    ClassSession[]
+  lessons     CourseLesson[]
+  resources   CourseResource[]
+  quizzes     CourseQuiz[]
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  @@index([programme, studyLevel])
+}
+
+model Enrolment {
+  id        String   @id @default(cuid())
+  studentId String
+  courseId  String
+  createdAt DateTime @default(now())
+  student   Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  course    Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@unique([studentId, courseId])
+  @@index([courseId])
+}
+
+model ClassSession {
+  id        String   @id @default(cuid())
+  courseId  String
+  startsAt  DateTime
+  endsAt    DateTime
+  room      String?
+  notes     String?
+  course    Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@index([startsAt, endsAt])
+  @@index([courseId, startsAt])
+}
+
+model Announcement {
+  id          String             @id @default(cuid())
+  title       String
+  body        String
+  status      AnnouncementStatus @default(DRAFT)
+  publishedAt DateTime?
+  authorId    String
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+
+  @@index([status, publishedAt])
+}
+
+model LearningDocument {
+  id          String             @id @default(cuid())
+  title       String
+  description String?
+  storageKey  String
+  mimeType    String
+  visibility  DocumentVisibility @default(STUDENTS)
+  uploadedBy  String
+  createdAt   DateTime           @default(now())
+
+  @@index([visibility, createdAt])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  action     String
+  entityType String
+  entityId   String?
+  metadata   Json?
+  ipAddress  String?
+  createdAt  DateTime @default(now())
+  actor      User?    @relation("AuditActor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([actorId, createdAt])
+  @@index([entityType, entityId])
+}
+
+enum WorkspaceKind {
+  GROUP
+  THESIS
+  COURSE
+  PERSONAL
+}
+
+enum WorkspaceMemberRole {
+  OWNER
+  EDITOR
+  COMMENTER
+  VIEWER
+}
+
+enum WorkspaceDocumentType {
+  DOCUMENT
+  SPREADSHEET
+  PRESENTATION
+  WHITEBOARD
+  THESIS
+}
+
+enum WorkspaceInvitationStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+  EXPIRED
+  REVOKED
+}
+
+model Workspace {
+  id          String          @id @default(cuid())
+  name        String
+  description String?
+  kind        WorkspaceKind   @default(GROUP)
+  ownerId     String
+  archivedAt  DateTime?
+  owner       User            @relation("WorkspaceOwner", fields: [ownerId], references: [id], onDelete: Restrict)
+  members     WorkspaceMember[]
+  documents   WorkspaceDocument[]
+  invitations WorkspaceInvitation[]
+  comments    WorkspaceComment[]
+  revisions   WorkspaceRevision[]
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  @@index([ownerId, updatedAt])
+  @@index([kind, archivedAt])
+}
+
+model WorkspaceMember {
+  id          String              @id @default(cuid())
+  workspaceId String
+  userId      String
+  role        WorkspaceMemberRole @default(EDITOR)
+  joinedAt    DateTime            @default(now())
+  workspace   Workspace           @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  user        User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, userId])
+  @@index([userId, joinedAt])
+}
+
+model WorkspaceDocument {
+  id          String                @id @default(cuid())
+  workspaceId String
+  title       String
+  type        WorkspaceDocumentType @default(DOCUMENT)
+  content     Json
+  version     Int                   @default(1)
+  createdById String
+  workspace   Workspace             @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  creator     User                  @relation("WorkspaceDocumentCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  comments    WorkspaceComment[]
+  revisions   WorkspaceRevision[]
+  createdAt   DateTime              @default(now())
+  updatedAt   DateTime              @updatedAt
+
+  @@index([workspaceId, updatedAt])
+}
+
+model WorkspaceInvitation {
+  id          String                   @id @default(cuid())
+  workspaceId String
+  senderId    String
+  recipientId String?
+  email       String
+  tokenHash   String                   @unique
+  status      WorkspaceInvitationStatus @default(PENDING)
+  role        WorkspaceMemberRole      @default(EDITOR)
+  expiresAt   DateTime
+  acceptedAt  DateTime?
+  workspace   Workspace                @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  sender      User                     @relation("InvitationSender", fields: [senderId], references: [id], onDelete: Cascade)
+  recipient   User?                    @relation("InvitationRecipient", fields: [recipientId], references: [id], onDelete: SetNull)
+  createdAt   DateTime                 @default(now())
+
+  @@index([workspaceId, status, expiresAt])
+  @@index([email, status])
+}
+
+model WorkspaceComment {
+  id         String            @id @default(cuid())
+  workspaceId String
+  documentId String?
+  authorId   String
+  body       String            @db.VarChar(5000)
+  resolvedAt DateTime?
+  workspace  Workspace         @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  document   WorkspaceDocument? @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  author     User              @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  createdAt  DateTime          @default(now())
+  updatedAt  DateTime          @updatedAt
+
+  @@index([workspaceId, createdAt])
+  @@index([documentId, createdAt])
+}
+
+model WorkspaceRevision {
+  id          String           @id @default(cuid())
+  workspaceId String
+  documentId  String
+  authorId    String
+  version     Int
+  content     Json
+  workspace   Workspace        @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  document    WorkspaceDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  author      User             @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  createdAt   DateTime         @default(now())
+
+  @@unique([documentId, version])
+  @@index([workspaceId, createdAt])
+}
+
+
+model Session {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
+  userId    String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+}
+
+
+model CourseLesson {
+  id          String   @id @default(cuid())
+  courseId    String
+  title       String
+  description String?
+  videoUrl    String?
+  content     String?
+  position    Int      @default(0)
+  published   Boolean  @default(false)
+  course      Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  progress    LessonProgress[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([courseId, published, position])
+}
+
+model CourseResource {
+  id          String   @id @default(cuid())
+  courseId    String
+  title       String
+  description String?
+  resourceUrl String
+  mimeType    String?
+  course      Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+
+  @@index([courseId, createdAt])
+}
+
+model CourseQuiz {
+  id          String   @id @default(cuid())
+  courseId    String
+  title       String
+  questions   Json
+  published   Boolean  @default(false)
+  course      Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  attempts    QuizAttempt[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([courseId, published])
+}
+
+model QuizAttempt {
+  id          String   @id @default(cuid())
+  quizId      String
+  studentId   String
+  answers     Json
+  score       Int
+  total       Int
+  submittedAt DateTime @default(now())
+  quiz        CourseQuiz @relation(fields: [quizId], references: [id], onDelete: Cascade)
+
+  @@index([studentId, submittedAt])
+  @@index([quizId, submittedAt])
+}
+
+
+model LessonProgress {
+  id          String       @id @default(cuid())
+  studentId   String
+  lessonId    String
+  completedAt DateTime     @default(now())
+  student     Student      @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  lesson      CourseLesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@unique([studentId, lessonId])
+  @@index([lessonId])
+}
+
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  title     String
+  body      String
+  type      String   @default("INFO")
+  category  String   @default("administrative")
+  readAt    DateTime?
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([userId, readAt])
+}
+
+
+model UserPreference {
+  id                     String   @id @default(cuid())
+  userId                 String   @unique
+  theme                  String   @default("system")
+  layout                 String   @default("comfortable")
+  notificationCategories String   @default("{\"academic\":true,\"administrative\":true,\"personal\":true,\"urgent\":true}")
+  shortcuts              String   @default("[\"emploi\",\"annonces\",\"documents\",\"cours\"]")
+  updatedAt              DateTime @updatedAt
+  user                   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+
+model Favorite {
+  id         String   @id @default(cuid())
+  userId     String
+  targetType String
+  targetId   String
+  title      String
+  createdAt  DateTime @default(now())
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, targetType, targetId])
+  @@index([userId, createdAt])
+}

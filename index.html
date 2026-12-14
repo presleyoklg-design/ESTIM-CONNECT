@@ -3,10 +3,17 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#127E2A">
+  <meta name="theme-color" content="#0B392B">
   <meta name="description" content="ESTIM CONNECT - Votre espace académique numérique">
+  <meta name="estim-api-base-url" content="https://estim-connect-api.onrender.com">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./assets/1000449863(2).jpg" type="image/jpeg">
+  <link rel="apple-touch-icon" href="./assets/1000449863(2).jpg">
   <title>ESTIM CONNECT</title>
   <link rel="stylesheet" href="Style.css">
+  <link rel="stylesheet" href="modules.css">
+  <link rel="stylesheet" href="workspace.css">
+  <link rel="stylesheet" href="premium-3d.css">
 </head>
 <body>
 
@@ -14,7 +21,7 @@
 
     <aside class="sidebar">
       <div class="brand">
-        <div class="brand-logo">E</div>
+        <img class="brand-logo" src="./assets/1000449863(2).jpg" alt="Logo ESTIM CONNECT">
         <div>
           <strong>ESTIM CONNECT</strong>
           <small>ESPACE ÉTUDIANT</small>
@@ -22,12 +29,13 @@
       </div>
 
       <p class="menu-label">MENU PRINCIPAL</p>
-      <nav class="side-nav">
-        <button class="nav-btn active" data-view="accueil">⌂ <span>Tableau de bord</span></button>
-        <button class="nav-btn" data-view="emploi">▦ <span>Emploi du temps</span></button>
-        <button class="nav-btn" data-view="annonces">▤ <span>Annonces</span></button>
-        <button class="nav-btn" data-view="documents">▧ <span>Documents</span></button>
-        <button class="nav-btn" data-view="profil">◎ <span>Mon profil</span></button>
+      <nav class="side-nav" aria-label="Navigation principale">
+        <button class="nav-btn active" data-view="accueil"><svg class="ui-icon ui-icon-home" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7"/><path d="M5 9v11h14V9"/><path d="M9 20v-6h6v6"/></svg> <span>Tableau de bord</span></button>
+        <button class="nav-btn" data-view="emploi"><svg class="ui-icon ui-icon-calendar" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg> <span>Emploi du temps</span></button>
+        <button class="nav-btn module-nav-btn" data-view="cours"><svg class="ui-icon ui-icon-book" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v18H6.5A2.5 2.5 0 0 1 4 17.5z"/><path d="M4 16a2.5 2.5 0 0 1 2.5-2.5H20"/></svg> <span>Cours en ligne</span></button>
+        <button class="nav-btn" data-view="annonces"><svg class="ui-icon ui-icon-megaphone" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 18-5v12L3 13z"/><path d="M11 15.2 13 21H9l-2-7.1M21 10v4"/></svg> <span>Annonces</span></button>
+        <button class="nav-btn" data-view="workspace"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M3 9h18"/></svg> <span>ESTIM Workspace</span></button>
+    <button class="nav-btn" data-view="documents"><svg class="ui-icon ui-icon-file" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8"/></svg> <span>Documents</span></button>
       </nav>
 
       <div class="sidebar-bottom">
@@ -47,28 +55,31 @@
           <h1 id="page-title">Tableau de bord</h1>
         </div>
         <div class="top-actions">
-          <button class="notification" id="notification-btn" aria-label="Notifications">♧</button>
-          <button class="profile-mini" data-view="profil">É</button>
+          
         </div>
       </header>
 
       <div class="content">
 
-<section class="view active" id="accueil">
+<section class="view active dashboard-view" id="accueil" aria-label="Tableau de bord étudiant">
 
   <div class="welcome">
     <div>
-      <span class="welcome-tag">ESPACE ÉTUDIANT · ESTIM</span>
+      <span class="welcome-tag">PORTAIL ACADÉMIQUE · ESTIM</span>
       <h2>Bienvenue sur ESTIM CONNECT</h2>
       <p>
         Retrouvez vos services académiques, suivez votre parcours
         et accédez facilement aux informations de votre établissement.
       </p>
-      <button class="primary-btn" data-view="emploi">
-        Consulter mon emploi du temps →
-      </button>
+      <div class="welcome-actions">
+        <button class="primary-btn" data-view="emploi">
+          Consulter mon emploi du temps →
+        </button>
+        <button class="welcome-secondary-btn" data-view="inscription">
+          Créer un profil de démonstration
+        </button>
+      </div>
     </div>
-    <div class="welcome-symbol">E</div>
   </div>
 
   <div class="section-heading">
@@ -78,31 +89,36 @@
     </div>
   </div>
 
-  <div class="stats-grid">
+  <div class="stats-grid" aria-label="Accès rapides aux services étudiants">
 
     <button class="stat-card" data-view="emploi">
-      <span class="stat-icon green">▦</span>
+      <span class="stat-icon green" aria-hidden="true"><svg class="ui-icon ui-icon-calendar" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg></span>
       <strong>Emploi du temps</strong>
       <small>Vos cours et horaires</small>
       <span class="card-arrow">→</span>
     </button>
 
     <button class="stat-card" data-view="annonces">
-      <span class="stat-icon gold">▤</span>
+      <span class="stat-icon gold" aria-hidden="true"><svg class="ui-icon ui-icon-megaphone" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 18-5v12L3 13z"/><path d="M11 15.2 13 21H9l-2-7.1M21 10v4"/></svg></span>
       <strong>Actualités</strong>
       <small>Annonces de l'établissement</small>
       <span class="card-arrow">→</span>
     </button>
 
     <button class="stat-card" data-view="documents">
-      <span class="stat-icon blue">▧</span>
+      <span class="stat-icon blue" aria-hidden="true"><svg class="ui-icon ui-icon-file" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8"/></svg></span>
       <strong>Documents</strong>
       <small>Ressources et supports</small>
       <span class="card-arrow">→</span>
     </button>
 
+    <button class="stat-card workspace-dashboard-card" data-view="workspace">
+      <span class="stat-icon green" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M3 9h18"/></svg></span>
+      <strong>ESTIM Workspace</strong><small>Rédiger, organiser et collaborer</small><span class="card-arrow">→</span>
+    </button>
+
     <button class="stat-card" data-view="profil">
-      <span class="stat-icon purple">◎</span>
+      <span class="stat-icon purple" aria-hidden="true"><svg class="ui-icon ui-icon-user" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span>
       <strong>Mon profil</strong>
       <small>Mes informations personnelles</small>
       <span class="card-arrow">→</span>
@@ -121,7 +137,7 @@
   </div>
 
   <div class="notice-card">
-    <span class="notice-icon">i</span>
+    <span class="notice-icon"><svg class="ui-icon ui-icon-info" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg></span>
     <div>
       <strong>Votre espace étudiant</strong>
       <p>
@@ -140,7 +156,7 @@
   </div>
 
   <div class="notice-card">
-    <span class="notice-icon">?</span>
+    <span class="notice-icon"><svg class="ui-icon ui-icon-help" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.6 9a2.5 2.5 0 1 1 4.3 1.7c-1.1 1-1.9 1.3-1.9 2.8M12 17h.01"/></svg></span>
     <div>
       <strong>Consultez votre profil</strong>
       <p>
@@ -155,16 +171,16 @@
 
 </section>
         
-        </section>
 
         <section class="view" id="inscription">
-          <div class="form-intro">
-            <span class="eyebrow">REJOINDRE LA PLATEFORME</span>
+          <div class="form-intro auth-intro">
+            <span class="eyebrow">ESPACE ÉTUDIANT · ESTIM</span>
             <h2>Créer un compte étudiant</h2>
-            <p>Renseignez les informations ci-dessous pour découvrir l'espace étudiant.</p>
+            <p>L’inscription en ligne sera activée après la mise en service du système de gestion des comptes par l’établissement.</p>
           </div>
 
-          <form id="register-form" class="form-card">
+          <form id="register-form" class="form-card auth-card">
+            <div class="auth-card-heading"><img class="auth-form-logo" src="./assets/1000449863(2).jpg" alt=""><div><span class="auth-card-kicker">NOUVEAU PROFIL</span><h3>Dossier étudiant</h3></div></div>
             <h3>Informations personnelles</h3>
             <div class="form-grid">
               <label>Nom
@@ -174,7 +190,10 @@
                 <input type="text" name="prenom" placeholder="Votre prénom" required>
               </label>
               <label>Adresse e-mail
-                <input type="email" name="email" placeholder="exemple@email.com" required>
+                <input type="email" name="email" autocomplete="email" placeholder="exemple@email.com" required>
+              </label>
+              <label>Type de profil
+                <select name="role" required><option value="etudiant">Étudiant</option><option value="enseignant">Enseignant</option><option value="candidat">Candidat</option><option value="alumni">Ancien étudiant</option></select>
               </label>
               <label>Numéro étudiant
                 <input type="text" name="matricule" placeholder="Votre matricule">
@@ -209,10 +228,10 @@
             <h3 class="form-subtitle">Sécurité du compte (démonstration)</h3>
             <div class="form-grid">
               <label>Mot de passe
-                <input type="password" name="password" minlength="8" placeholder="8 caractères minimum" required>
+                <input type="password" name="password" autocomplete="new-password" minlength="8" placeholder="8 caractères minimum" required>
               </label>
               <label>Confirmer le mot de passe
-                <input type="password" name="confirm" minlength="8" placeholder="Répéter le mot de passe" required>
+                <input type="password" name="confirm" autocomplete="new-password" minlength="8" placeholder="Répéter le mot de passe" required>
               </label>
             </div>
 
@@ -228,129 +247,370 @@
 
         <section class="view" id="connexion">
           <div class="form-intro">
-            <span class="eyebrow">HEUREUX DE VOUS REVOIR</span>
-            <h2>Connexion à votre espace</h2>
-            <p>Accédez à votre tableau de bord étudiant.</p>
+            <span class="eyebrow">VOTRE ESPACE ACADÉMIQUE</span>
+            <h2>Heureux de vous revoir</h2>
+            <p>Connectez-vous avec les identifiants de votre compte ESTIM pour retrouver votre espace étudiant.</p>
           </div>
-          <form id="login-form" class="form-card narrow-card">
-            <div class="login-symbol">E</div>
-            <h3>Se connecter</h3>
-            <label>Adresse e-mail
-              <input type="email" name="email" placeholder="Votre adresse e-mail" required>
+          <form id="login-form" class="form-card narrow-card auth-card login-card">
+            <img class="login-symbol" src="./assets/1000449863(2).jpg" alt="Logo ESTIM CONNECT">
+            <span class="auth-card-kicker">ESTIM CONNECT</span><h3>Connexion à mon espace</h3>
+            <label>Adresse e-mail ou matricule
+              <input type="text" name="email" autocomplete="username" placeholder="E-mail ou numéro matricule" required>
             </label>
             <label>Mot de passe
-              <input type="password" name="password" placeholder="Votre mot de passe" required>
+              <input type="password" name="password" autocomplete="current-password" placeholder="Votre mot de passe" required>
             </label>
             <button class="primary-btn full-btn" type="submit">Accéder à mon espace</button>
             <p class="form-footer">Pas encore de compte ? <button type="button" class="inline-link" data-view="inscription">Créer un compte</button></p>
-            <p class="demo-note">Connexion de démonstration : aucun compte réel n'est vérifié.</p>
+            <p class="demo-note">La connexion sécurisée sera disponible dès que le serveur API de l’établissement sera déployé et configuré.</p>
           </form>
         </section>
 
-        <section class="view" id="emploi">
-          <div class="section-heading">
+        <section class="view" id="emploi" aria-label="Emploi du temps hebdomadaire">
+          <div class="section-heading timetable-heading">
             <div>
-              <h2>Emploi du temps</h2>
-              <p>Exemple d'organisation hebdomadaire.</p>
+              <span class="eyebrow">ORGANISATION DES COURS</span>
+              <h2>Mon emploi du temps</h2>
+              <p>Consultez les cours prévus pour chaque jour.</p>
             </div>
-            <span class="demo-badge">DÉMONSTRATION</span>
+            <span class="demo-badge">EXEMPLE · NON OFFICIEL</span>
           </div>
-          <div class="table-card">
-            <div class="table-scroll">
-              <table>
-                <thead><tr><th>Jour</th><th>Horaire</th><th>Cours</th><th>Salle</th></tr></thead>
-                <tbody>
-                  <tr><td>Lundi</td><td>08h00–10h00</td><td>Management</td><td>A1</td></tr>
-                  <tr><td>Lundi</td><td>10h30–12h30</td><td>Informatique</td><td>B2</td></tr>
-                  <tr><td>Mardi</td><td>08h00–10h00</td><td>Communication</td><td>A2</td></tr>
-                  <tr><td>Mercredi</td><td>13h00–15h00</td><td>Comptabilité</td><td>B1</td></tr>
-                  <tr><td>Jeudi</td><td>08h00–10h00</td><td>Anglais</td><td>A3</td></tr>
-                  <tr><td>Vendredi</td><td>10h00–12h00</td><td>Travaux dirigés</td><td>B2</td></tr>
-                </tbody>
-              </table>
+
+          <div class="timetable-toolbar">
+            <button class="day-step" id="previous-day" type="button" aria-label="Jour précédent">‹</button>
+            <div class="selected-day">
+              <small>JOUR SÉLECTIONNÉ</small>
+              <strong id="selected-day-label">Lundi</strong>
             </div>
+            <button class="day-step" id="next-day" type="button" aria-label="Jour suivant">›</button>
+          </div>
+
+          <div class="day-tabs" role="group" aria-label="Choisir un jour">
+            <button type="button" class="day-tab active" data-day="0" aria-pressed="true">Lun</button>
+            <button type="button" class="day-tab" data-day="1" aria-pressed="false">Mar</button>
+            <button type="button" class="day-tab" data-day="2" aria-pressed="false">Mer</button>
+            <button type="button" class="day-tab" data-day="3" aria-pressed="false">Jeu</button>
+            <button type="button" class="day-tab" data-day="4" aria-pressed="false">Ven</button>
+            <button type="button" class="day-tab" data-day="5" aria-pressed="false">Sam</button>
+          </div>
+
+          <div class="timetable-list" id="timetable-list" aria-live="polite">
+            <article class="course-card" data-day="0">
+              <div class="course-time"><strong>08h00</strong><span>10h00</span></div>
+              <div class="course-details"><span class="course-type">COURS</span><h3>Management</h3><p>Salle A1</p></div>
+            </article>
+            <article class="course-card" data-day="0">
+              <div class="course-time"><strong>10h30</strong><span>12h30</span></div>
+              <div class="course-details"><span class="course-type">COURS</span><h3>Informatique</h3><p>Salle B2</p></div>
+            </article>
+            <article class="course-card" data-day="1">
+              <div class="course-time"><strong>08h00</strong><span>10h00</span></div>
+              <div class="course-details"><span class="course-type">COURS</span><h3>Communication</h3><p>Salle A2</p></div>
+            </article>
+            <article class="course-card" data-day="2">
+              <div class="course-time"><strong>13h00</strong><span>15h00</span></div>
+              <div class="course-details"><span class="course-type">COURS</span><h3>Comptabilité</h3><p>Salle B1</p></div>
+            </article>
+            <article class="course-card" data-day="3">
+              <div class="course-time"><strong>08h00</strong><span>10h00</span></div>
+              <div class="course-details"><span class="course-type">COURS</span><h3>Anglais</h3><p>Salle A3</p></div>
+            </article>
+            <article class="course-card" data-day="4">
+              <div class="course-time"><strong>10h00</strong><span>12h00</span></div>
+              <div class="course-details"><span class="course-type">TRAVAUX DIRIGÉS</span><h3>Travaux dirigés</h3><p>Salle B2</p></div>
+            </article>
+          </div>
+          <p class="timetable-disclaimer">Ces cours et horaires sont fournis à titre d’illustration. Ils ne constituent pas le planning officiel de l’établissement.</p>
+        </section>
+
+        <section class="view" id="annonces" aria-label="Annonces et actualités">
+          <div class="announcements-intro">
+            <span class="eyebrow">VIE DE L'ÉTABLISSEMENT</span>
+            <h2>Annonces et actualités</h2>
+            <p>Retrouvez les informations communiquées aux étudiants.</p>
+          </div>
+
+          <div class="announcements-tools">
+            <label class="announcement-search">
+              <span aria-hidden="true">⌕</span>
+              <input id="announcement-search" type="search" placeholder="Rechercher une annonce…" aria-label="Rechercher une annonce">
+            </label>
+            <div class="announcement-filters" role="group" aria-label="Filtrer les annonces">
+              <button type="button" class="announcement-filter active" data-filter="all" aria-pressed="true">Toutes</button>
+              <button type="button" class="announcement-filter" data-filter="information" aria-pressed="false">Informations</button>
+              <button type="button" class="announcement-filter" data-filter="upcoming" aria-pressed="false">À venir</button>
+            </div>
+          </div>
+
+          <p class="announcement-count" id="announcement-count" aria-live="polite">2 annonces affichées</p>
+          <div class="announcement-list" id="announcement-list">
+            <article class="announcement" data-category="information">
+              <div class="announcement-topline">
+                <span class="announcement-tag">INFORMATION</span>
+                <span class="announcement-status">Démonstration</span>
+              </div>
+              <h3>Bienvenue sur ESTIM CONNECT</h3>
+              <p>Un espace numérique conçu pour faciliter l'accès aux informations académiques.</p>
+              <div class="announcement-meta"><span aria-hidden="true">ⓘ</span><small>Contenu de démonstration</small></div><button type="button" class="favorite-toggle" data-favorite-type="ANNOUNCEMENT" data-favorite-target="announcement-1" data-favorite-title="Bienvenue sur ESTIM CONNECT" aria-pressed="false">☆ Ajouter aux favoris</button>
+            </article>
+            <article class="announcement" data-category="upcoming">
+              <div class="announcement-topline">
+                <span class="announcement-tag gold-tag">À VENIR</span>
+                <span class="announcement-status">Démonstration</span>
+              </div>
+              <h3>Les actualités de votre établissement</h3>
+              <p>Les annonces officielles pourront être publiées ici après validation de la plateforme.</p>
+              <div class="announcement-meta"><span aria-hidden="true">◷</span><small>Contenu de démonstration</small></div><button type="button" class="favorite-toggle" data-favorite-type="ANNOUNCEMENT" data-favorite-target="announcement-2" data-favorite-title="Les actualités de votre établissement" aria-pressed="false">☆ Ajouter aux favoris</button>
+            </article>
+          </div>
+          <p class="announcement-empty" id="announcement-empty" hidden>Aucune annonce ne correspond à votre recherche.</p>
+          <p class="announcement-disclaimer">Les éléments présentés ici sont des exemples. Les annonces officielles seront publiées après validation par l'établissement.</p>
+        </section>
+
+        <section class="view" id="documents" aria-label="Bibliothèque de documents pédagogiques">
+          <div class="documents-intro">
+            <span class="eyebrow">RESSOURCES ACADÉMIQUES</span>
+            <h2>Bibliothèque pédagogique</h2>
+            <p>Un espace organisé pour retrouver les guides, supports et informations utiles à votre parcours.</p>
+          </div>
+
+          <div class="documents-tools">
+            <label class="document-search">
+              <span aria-hidden="true">⌕</span>
+              <input id="document-search" type="search" placeholder="Rechercher une ressource…" aria-label="Rechercher un document">
+            </label>
+            <div class="document-filters" role="group" aria-label="Filtrer les documents">
+              <button type="button" class="document-filter active" data-document-filter="all" aria-pressed="true">Tout</button>
+              <button type="button" class="document-filter" data-document-filter="guide" aria-pressed="false">Guides</button>
+              <button type="button" class="document-filter" data-document-filter="cours" aria-pressed="false">Cours</button>
+              <button type="button" class="document-filter" data-document-filter="calendrier" aria-pressed="false">Calendrier</button>
+            </div>
+          </div>
+
+          <div class="documents-summary">
+            <strong>Ressources disponibles dans l'espace</strong>
+            <span id="document-count" aria-live="polite">3 ressources</span>
+          </div>
+
+          <div class="document-library" id="document-library">
+            <article class="document-resource" data-document-category="guide">
+              <span class="document-file pdf-file" aria-hidden="true">PDF</span>
+              <div class="document-resource-body">
+                <span class="document-category">GUIDE PRATIQUE</span>
+                <h3>Guide de l'étudiant</h3>
+                <p>Repères et informations utiles pour découvrir la vie étudiante.</p>
+                <div class="document-resource-meta"><span>Format PDF</span><span>Document à publier</span></div><button type="button" class="favorite-toggle" data-favorite-type="DOCUMENT" data-favorite-target="document-1" data-favorite-title="Guide de l’étudiant" aria-pressed="false">☆ Ajouter aux favoris</button>
+              </div>
+              <span class="document-status">En préparation</span>
+            </article>
+
+            <article class="document-resource" data-document-category="cours">
+              <span class="document-file doc-file" aria-hidden="true">DOC</span>
+              <div class="document-resource-body">
+                <span class="document-category">RESSOURCES DE COURS</span>
+                <h3>Supports de cours</h3>
+                <p>Les supports pédagogiques pourront être classés par filière et par niveau.</p>
+                <div class="document-resource-meta"><span>Format à confirmer</span><span>Documents à publier</span></div><button type="button" class="favorite-toggle" data-favorite-type="DOCUMENT" data-favorite-target="document-2" data-favorite-title="Supports de cours" aria-pressed="false">☆ Ajouter aux favoris</button>
+              </div>
+              <span class="document-status">En préparation</span>
+            </article>
+
+            <article class="document-resource" data-document-category="calendrier">
+              <span class="document-file pdf-file" aria-hidden="true">PDF</span>
+              <div class="document-resource-body">
+                <span class="document-category">VIE ACADÉMIQUE</span>
+                <h3>Calendrier académique</h3>
+                <p>Dates importantes et périodes de l'année académique.</p>
+                <div class="document-resource-meta"><span>Format PDF</span><span>Document à publier</span></div><button type="button" class="favorite-toggle" data-favorite-type="DOCUMENT" data-favorite-target="document-3" data-favorite-title="Calendrier académique" aria-pressed="false">☆ Ajouter aux favoris</button>
+              </div>
+              <span class="document-status">En préparation</span>
+            </article>
+          </div>
+          <p class="document-empty" id="document-empty" hidden>Aucune ressource ne correspond à votre recherche.</p>
+          <p class="documents-disclaimer">Les ressources affichées sont des rubriques de démonstration. Aucun fichier officiel n'est encore publié et aucun téléchargement n'est proposé à ce stade.</p>
+        </section>
+
+
+        <section class="view" id="workspace" aria-label="ESTIM Workspace">
+          <div class="workspace-hero">
+            <span class="eyebrow">BUREAU NUMÉRIQUE UNIVERSITAIRE</span>
+            <h2>ESTIM Workspace</h2>
+            <p>Un espace pour rédiger, organiser les données, préparer les présentations et construire vos idées ensemble.</p>
+            <span class="workspace-demo-label">Espaces et documents enregistrés sur le serveur · Connexion requise</span>
+          </div>
+          <div class="workspace-cloud-panel" aria-label="Espaces de travail partagés">
+            <div class="workspace-cloud-heading">
+              <div><strong>Mes espaces de travail</strong><p>Vos documents sont enregistrés sur le serveur lorsque vous êtes connecté.</p></div>
+              <button type="button" class="workspace-action" id="workspace-refresh">Actualiser</button>
+            </div>
+            <div class="workspace-cloud-controls">
+              <label class="workspace-field-label" for="workspace-picker">Espace actif</label>
+              <select id="workspace-picker" class="workspace-title-input" aria-label="Choisir un espace de travail"><option value="">Connectez-vous pour afficher vos espaces</option></select>
+              <form id="workspace-create-form" class="workspace-create-form">
+                <input id="workspace-create-name" maxlength="100" required placeholder="Nom du nouvel espace (ex. Groupe mémoire)" aria-label="Nom du nouvel espace">
+                <select id="workspace-create-kind" aria-label="Type d'espace"><option value="GROUP">Travail de groupe</option><option value="THESIS">Mémoire</option><option value="COURSE">Cours</option><option value="PERSONAL">Personnel</option></select>
+                <button type="submit" class="workspace-action">Créer un espace</button>
+              </form>
+              <label class="workspace-field-label" for="workspace-document-picker">Document enregistré dans cet espace</label>
+              <select id="workspace-document-picker" class="workspace-title-input" aria-label="Choisir un document"><option value="">Nouveau document</option></select>
+              <p id="workspace-cloud-status" class="workspace-status" role="status" aria-live="polite">Connectez-vous pour synchroniser vos travaux entre vos appareils.</p>
+              <section class="workspace-members-panel" aria-label="Membres et invitations">
+                <div class="workspace-members-heading"><div><strong>Membres de l’espace</strong><p>Invitez les étudiants qui possèdent déjà un compte ESTIM CONNECT.</p></div><button type="button" class="workspace-action" id="workspace-members-refresh">Actualiser les membres</button></div>
+                <form id="workspace-invite-form" class="workspace-invite-form">
+                  <input id="workspace-invite-email" type="email" required maxlength="254" placeholder="Adresse e-mail du membre" aria-label="Adresse e-mail du membre à inviter">
+                  <select id="workspace-invite-role" aria-label="Droit du membre"><option value="EDITOR">Peut modifier</option><option value="VIEWER">Lecture seule</option></select>
+                  <button type="submit" class="workspace-action">Créer une invitation</button>
+                </form>
+                <p id="workspace-invite-status" class="workspace-status" role="status" aria-live="polite">Seul le propriétaire de l’espace peut inviter des membres.</p>
+                <div id="workspace-members-list" class="workspace-members-list"><p class="workspace-empty">Sélectionnez un espace pour afficher ses membres.</p></div>
+                <div id="workspace-invitations-list" class="workspace-invitations-list"></div>
+              </section>
+            </div>
+          </div>
+          <div class="workspace-toolbar" role="tablist" aria-label="Outils de travail">
+            <button class="workspace-tab active" role="tab" aria-selected="true" data-workspace-tool="docs">ESTIM Docs</button>
+            <button class="workspace-tab" role="tab" aria-selected="false" data-workspace-tool="sheets">ESTIM Sheets</button>
+            <button class="workspace-tab" role="tab" aria-selected="false" data-workspace-tool="slides">ESTIM Slides</button>
+            <button class="workspace-tab" role="tab" aria-selected="false" data-workspace-tool="board">Tableau d'idées</button>
+            <button class="workspace-tab" role="tab" aria-selected="false" data-workspace-tool="memoire">ESTIM Mémoire</button>
+          </div>
+          <div class="workspace-panel">
+            <section class="workspace-tool active" data-workspace-panel="docs">
+              <div class="workspace-tool-head"><div><span class="eyebrow">TRAITEMENT DE TEXTE</span><h3>Document de travail</h3><p>Rédigez et sauvegardez un brouillon sur cet appareil.</p></div><button class="workspace-action" data-workspace-save="docs">Enregistrer</button></div>
+              <label class="workspace-field-label" for="workspace-doc-title">Titre du document</label>
+              <input id="workspace-doc-title" class="workspace-title-input" maxlength="120" placeholder="Ex. Rapport de stage">
+              <div id="workspace-doc-editor" class="workspace-editor" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Contenu du document" data-placeholder="Commencez à rédiger votre document ici…"></div>
+              <p class="workspace-status" id="workspace-doc-status" aria-live="polite">Brouillon local non synchronisé.</p>
+            </section>
+            <section class="workspace-tool" data-workspace-panel="sheets" hidden>
+              <div class="workspace-tool-head"><div><span class="eyebrow">TABLEUR</span><h3>Feuille de calcul</h3><p>Un tableau simple pour organiser vos données et vos travaux.</p></div><button class="workspace-action" data-workspace-save="sheets">Enregistrer</button></div>
+              <div class="workspace-sheet-wrap"><table class="workspace-sheet" aria-label="Feuille de calcul"><thead><tr><th></th><th>A</th><th>B</th><th>C</th><th>D</th></tr></thead><tbody><tr><th>1</th><td><input aria-label="Cellule A1" data-cell="A1" /></td><td><input aria-label="Cellule B1" data-cell="B1" /></td><td><input aria-label="Cellule C1" data-cell="C1" /></td><td><input aria-label="Cellule D1" data-cell="D1" /></td></tr><tr><th>2</th><td><input aria-label="Cellule A2" data-cell="A2" /></td><td><input aria-label="Cellule B2" data-cell="B2" /></td><td><input aria-label="Cellule C2" data-cell="C2" /></td><td><input aria-label="Cellule D2" data-cell="D2" /></td></tr><tr><th>3</th><td><input aria-label="Cellule A3" data-cell="A3" /></td><td><input aria-label="Cellule B3" data-cell="B3" /></td><td><input aria-label="Cellule C3" data-cell="C3" /></td><td><input aria-label="Cellule D3" data-cell="D3" /></td></tr><tr><th>4</th><td><input aria-label="Cellule A4" data-cell="A4" /></td><td><input aria-label="Cellule B4" data-cell="B4" /></td><td><input aria-label="Cellule C4" data-cell="C4" /></td><td><input aria-label="Cellule D4" data-cell="D4" /></td></tr><tr><th>5</th><td><input aria-label="Cellule A5" data-cell="A5" /></td><td><input aria-label="Cellule B5" data-cell="B5" /></td><td><input aria-label="Cellule C5" data-cell="C5" /></td><td><input aria-label="Cellule D5" data-cell="D5" /></td></tr><tr><th>6</th><td><input aria-label="Cellule A6" data-cell="A6" /></td><td><input aria-label="Cellule B6" data-cell="B6" /></td><td><input aria-label="Cellule C6" data-cell="C6" /></td><td><input aria-label="Cellule D6" data-cell="D6" /></td></tr><tr><th>7</th><td><input aria-label="Cellule A7" data-cell="A7" /></td><td><input aria-label="Cellule B7" data-cell="B7" /></td><td><input aria-label="Cellule C7" data-cell="C7" /></td><td><input aria-label="Cellule D7" data-cell="D7" /></td></tr><tr><th>8</th><td><input aria-label="Cellule A8" data-cell="A8" /></td><td><input aria-label="Cellule B8" data-cell="B8" /></td><td><input aria-label="Cellule C8" data-cell="C8" /></td><td><input aria-label="Cellule D8" data-cell="D8" /></td></tr></tbody></table></div>
+              <p class="workspace-status" id="workspace-sheets-status" aria-live="polite">Saisie locale de démonstration.</p>
+            </section>
+            <section class="workspace-tool" data-workspace-panel="slides" hidden>
+              <div class="workspace-tool-head"><div><span class="eyebrow">PRÉSENTATION</span><h3>Mes diapositives</h3><p>Préparez le plan de votre exposé.</p></div><div><button class="workspace-action" id="workspace-add-slide">Ajouter une diapositive</button> <button class="workspace-action" data-workspace-save="slides">Enregistrer</button></div></div>
+              <div id="workspace-slides-list" class="workspace-slides-list"><article class="workspace-slide"><span>DIAPOSITIVE 1</span><input aria-label="Titre de la diapositive 1" placeholder="Titre de votre présentation"><textarea aria-label="Contenu de la diapositive 1" placeholder="Points essentiels à présenter…"></textarea></article></div>
+              <p class="workspace-status" id="workspace-slides-status" aria-live="polite">Plan de présentation local.</p>
+            </section>
+            <section class="workspace-tool" data-workspace-panel="board" hidden>
+              <div class="workspace-tool-head"><div><span class="eyebrow">IDÉATION</span><h3>Tableau d'idées</h3><p>Ajoutez des idées pour structurer votre réflexion.</p></div><button class="workspace-action" data-workspace-save="board">Enregistrer</button></div>
+              <form id="workspace-note-form" class="workspace-note-form"><input id="workspace-note-input" maxlength="240" required placeholder="Écrivez une idée ou une question…"><button class="workspace-action" type="submit">Ajouter une idée</button></form>
+              <div id="workspace-notes" class="workspace-notes" aria-live="polite"><p class="workspace-empty">Votre tableau est vide. Ajoutez votre première idée.</p></div>
+              <p class="workspace-status" id="workspace-board-status">Ajoutez vos idées puis enregistrez-les dans l’espace actif.</p>
+            </section>
+            <section class="workspace-tool" data-workspace-panel="memoire" hidden>
+              <div class="workspace-tool-head"><div><span class="eyebrow">RÉDACTION ACADÉMIQUE</span><h3>ESTIM Mémoire</h3><p>Commencez un mémoire avec une structure académique de base.</p></div><button class="workspace-action" id="workspace-memory-template">Insérer le plan type</button></div>
+              <label class="workspace-field-label" for="workspace-memory-title">Sujet du mémoire</label>
+              <input id="workspace-memory-title" class="workspace-title-input" maxlength="180" placeholder="Saisissez le sujet de votre mémoire">
+              <div id="workspace-memory-editor" class="workspace-editor workspace-memory-editor" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Structure du mémoire" data-placeholder="Votre plan de mémoire apparaîtra ici…"></div>
+              <div class="workspace-memory-actions"><button class="workspace-action" data-workspace-save="memoire">Enregistrer le brouillon</button><span class="workspace-status" id="workspace-memory-status" aria-live="polite">Modèle indicatif à faire valider par votre encadreur.</span></div>
+            </section>
+          </div>
+          <section class="workspace-comments-panel" aria-label="Historique des versions">
+            <div class="workspace-comments-heading"><div><strong>Historique des versions</strong><p>Consultez les versions enregistrées et leurs auteurs.</p></div><button type="button" class="workspace-action" id="workspace-revisions-refresh">Actualiser</button></div>
+            <div id="workspace-revisions-list" class="workspace-comments-list"><p class="workspace-empty">Ouvrez un document enregistré pour consulter son historique.</p></div>
+            <p id="workspace-revisions-status" class="workspace-status" role="status" aria-live="polite">Chaque sauvegarde crée une nouvelle version.</p>
+          </section>
+          <section class="workspace-comments-panel" aria-label="Commentaires du document">
+            <div class="workspace-comments-heading"><div><strong>Discussion du document</strong><p>Échangez avec les membres directement sous le document.</p></div><button type="button" class="workspace-action" id="workspace-comments-refresh">Actualiser</button></div>
+            <div id="workspace-comments-list" class="workspace-comments-list"><p class="workspace-empty">Ouvrez un document enregistré pour afficher les commentaires.</p></div>
+            <form id="workspace-comment-form" class="workspace-comment-form">
+              <textarea id="workspace-comment-input" maxlength="5000" rows="3" required placeholder="Écrivez un commentaire ou une remarque…"></textarea>
+              <button type="submit" class="workspace-action">Publier le commentaire</button>
+            </form>
+            <p id="workspace-comment-status" class="workspace-status" role="status" aria-live="polite">Les commentaires se mettent à jour automatiquement.</p>
+          </section>
+          <div class="workspace-collab-note"><strong>Collaboration partagée activée.</strong><p>Les commentaires sont partagés entre les membres. L’application vérifie régulièrement les nouvelles discussions et les versions du document. Pour éviter d’écraser le travail d’un autre membre, rechargez le document si une nouvelle version est signalée.</p></div>
+        </section>
+
+        <section class="view" id="profil" aria-label="Profil étudiant">
+          <div class="profile-page-intro">
+            <span class="eyebrow">ESPACE PERSONNEL</span>
+            <h2>Mon profil étudiant</h2>
+            <p>Consultez les informations associées à votre profil de démonstration.</p>
+          </div>
+
+          <div class="profile-overview">
+            <div class="profile-identity">
+              <div class="profile-avatar" id="profile-avatar" aria-hidden="true">É</div>
+              <div class="profile-identity-text">
+                <span class="profile-kicker">PROFIL ÉTUDIANT</span>
+                <h3 id="profile-name">Étudiant ESTIM</h3>
+                <p id="profile-email">Aucune session ouverte</p>
+                <span class="profile-session-state" id="profile-session-state">Aucune session active</span>
+              </div>
+            </div>
+            <div class="profile-overview-note">
+              <span class="profile-note-icon" aria-hidden="true">i</span>
+              <p>Cette page présente les données temporaires de la démonstration. Elles ne sont pas enregistrées sur un serveur.</p>
+            </div>
+          </div>
+
+          <div class="profile-details-heading">
+            <div>
+              <h3>Informations académiques</h3>
+              <p>Les champs seront alimentés par votre dossier étudiant lorsque le service sera opérationnel.</p>
+            </div>
+          </div>
+          <div class="profile-info profile-details-grid">
+            <div><span class="profile-detail-icon" aria-hidden="true"><svg class="ui-icon ui-icon-cap" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m2 10 10-5 10 5-10 5z"/><path d="M6 12v5c3.5 2.5 8.5 2.5 12 0v-5M22 10v6"/></svg></span><small>Filière</small><strong id="profile-filiere">Non renseignée</strong></div>
+            <div><span class="profile-detail-icon" aria-hidden="true"><svg class="ui-icon ui-icon-layers" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 12 9 5 9-5M3 16l9 5 9-5"/></svg></span><small>Niveau d'études</small><strong id="profile-niveau">Non renseigné</strong></div>
+            <div><span class="profile-detail-icon" aria-hidden="true"><svg class="ui-icon ui-icon-id" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="11" r="2"/><path d="M5.5 16a3 3 0 0 1 6 0M14 10h4M14 14h4"/></svg></span><small>Matricule</small><strong id="profile-matricule">Non renseigné</strong></div>
+          </div>
+
+          <div class="profile-account-actions">
+            <div>
+              <h3>Gestion de la session</h3>
+              <p>Vous pouvez fermer votre session de démonstration sur cet appareil.</p>
+            </div>
+            <button class="secondary-btn" id="logout-btn" type="button">Fermer la session</button>
           </div>
         </section>
 
-        <section class="view" id="annonces">
-          <div class="section-heading">
-            <div>
-              <h2>Annonces et actualités</h2>
-              <p>Informations destinées aux étudiants.</p>
-            </div>
+        <section class="view module-view" id="parametres" aria-label="Paramètres du compte">
+          <div class="module-heading">
+            <span class="eyebrow">COMPTE ET PRÉFÉRENCES</span>
+            <h2>Paramètres</h2>
+            <p>Chargement de vos paramètres…</p>
           </div>
-          <article class="announcement">
-            <span class="announcement-tag">INFORMATION</span>
-            <h3>Bienvenue sur ESTIM CONNECT</h3>
-            <p>Un espace numérique conçu pour faciliter l'accès aux informations académiques.</p>
-            <small>Annonce de démonstration</small>
-          </article>
-          <article class="announcement">
-            <span class="announcement-tag gold-tag">À VENIR</span>
-            <h3>Les actualités de votre établissement</h3>
-            <p>Les annonces officielles pourront être publiées ici après validation de la plateforme.</p>
-            <small>Annonce de démonstration</small>
-          </article>
+          <p class="module-note" role="status">Ouverture de votre espace personnel.</p>
         </section>
 
-        <section class="view" id="documents">
-          <div class="section-heading">
-            <div>
-              <h2>Documents pédagogiques</h2>
-              <p>Un espace pour retrouver les ressources utiles.</p>
-            </div>
+        <section class="view module-view" id="cours" aria-label="Cours en ligne">
+          <div class="module-heading">
+            <span class="eyebrow">ESTIM LEARNING</span>
+            <h2>Mes cours en ligne</h2>
+            <p>Ouverture de votre espace de cours…</p>
           </div>
-          <div class="document-card">
-            <span class="document-icon">PDF</span>
-            <div><strong>Guide de l'étudiant</strong><small>Document de démonstration</small></div>
-            <span class="coming-soon">Bientôt</span>
-          </div>
-          <div class="document-card">
-            <span class="document-icon">DOC</span>
-            <div><strong>Supports de cours</strong><small>Ressources pédagogiques</small></div>
-            <span class="coming-soon">Bientôt</span>
-          </div>
-          <div class="document-card">
-            <span class="document-icon">PDF</span>
-            <div><strong>Calendrier académique</strong><small>Planning de l'année</small></div>
-            <span class="coming-soon">Bientôt</span>
-          </div>
+          <p class="module-note" role="status">Chargement du module pédagogique.</p>
         </section>
-
-        <section class="view" id="profil">
-          <div class="section-heading">
-            <div>
-              <h2>Mon profil</h2>
-              <p>Vos informations de démonstration.</p>
-            </div>
-          </div>
-          <div class="profile-card">
-            <div class="profile-avatar" id="profile-avatar">É</div>
-            <h3 id="profile-name">Étudiant ESTIM</h3>
-            <p id="profile-email">Aucune session ouverte</p>
-            <div class="profile-info">
-              <div><small>Filière</small><strong id="profile-filiere">Non renseignée</strong></div>
-              <div><small>Niveau</small><strong id="profile-niveau">Non renseigné</strong></div>
-              <div><small>Matricule</small><strong id="profile-matricule">Non renseigné</strong></div>
-            </div>
-            <button class="secondary-btn" id="logout-btn">Fermer la session de démonstration</button>
-          </div>
-        </section>
-
       </div>
       <footer>© 2026 ESTIM CONNECT · Prototype en développement</footer>
     </main>
   </div>
 
-  <nav class="mobile-nav">
-    <button class="nav-btn active" data-view="accueil">⌂<small>Accueil</small></button>
-    <button class="nav-btn" data-view="emploi">▦<small>Cours</small></button>
-    <button class="nav-btn" data-view="annonces">▤<small>Infos</small></button>
-    <button class="nav-btn" data-view="profil">◎<small>Profil</small></button>
-  </nav>
+  <nav class="mobile-nav" aria-label="Navigation mobile">
+    <button class="nav-btn" data-view="workspace"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M3 9h18"/></svg><small>Workspace</small></button>
+    <button class="nav-btn active" data-view="accueil"><svg class="ui-icon ui-icon-home" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7"/><path d="M5 9v11h14V9"/><path d="M9 20v-6h6v6"/></svg><small>Accueil</small></button>
+    <button class="nav-btn" data-view="emploi"><svg class="ui-icon ui-icon-calendar" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg><small>Emploi du temps</small></button>
+    <button class="nav-btn module-nav-btn" data-view="cours"><svg class="ui-icon ui-icon-book" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v18H6.5A2.5 2.5 0 0 1 4 17.5z"/><path d="M4 16a2.5 2.5 0 0 1 2.5-2.5H20"/></svg><small>Cours en ligne</small></button>
+    <button class="nav-btn" data-view="annonces"><svg class="ui-icon ui-icon-megaphone" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 18-5v12L3 13z"/><path d="M11 15.2 13 21H9l-2-7.1M21 10v4"/></svg><small>Infos</small></button>
+    <button class="nav-btn" data-view="documents"><svg class="ui-icon ui-icon-file" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8"/></svg><small>Docs</small></button>
+      <button class="nav-btn" data-view="parametres"><svg class="ui-icon ui-icon-settings" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19 13a7 7 0 0 0 0-2l2-1-2-4-2 1a7 7 0 0 0-2-1l-.3-2h-4L10 6a7 7 0 0 0-2 1L6 6 4 10l2 1a7 7 0 0 0 0 2l-2 1 2 4 2-1a7 7 0 0 0 2 1l.7 2h4l.3-2a7 7 0 0 0 2-1l2 1 2-4z"/></svg><small>Paramètres</small></button>
+   </nav>
 
-  <div id="toast" class="toast" role="status"></div>
+  <div id="toast" class="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+  <script>
+    if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js", { scope: "./" })
+          .catch((error) => console.error("ESTIM CONNECT : service worker non enregistré", error));
+      });
+    }
+  </script>
   <script src="script.js"></script>
+  <script src="modules.js"></script>
+  <script src="workspace.js"></script>
 </body>
               </html>
   

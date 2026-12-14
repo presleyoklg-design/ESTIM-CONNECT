@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+<title id="title">Emblème ESTIM</title><desc id="desc">Couronne dorée, lauriers verts, mortier universitaire et ruban ESTIM.</desc>
+<rect width="512" height="512" rx="54" fill="#fff"/>
+<g fill="none" stroke="#159447" stroke-width="13" stroke-linecap="round">
+<path d="M112 385C44 302 56 171 164 93M400 385c68-83 56-214-52-292"/>
+</g>
+<g fill="#159447">
+<path d="M99 345l-37-5 25 30 29 1zM80 300l-34-14 17 38 28 8zM75 250l-28-25 7 42 24 18zM91 200l-19-34-7 42 17 29zM119 153l-8-40-18 39 9 33zM155 119l7-41-31 30-4 34zM413 345l37-5-25 30-29 1zM432 300l34-14-17 38-28 8zM437 250l28-25-7 42-24 18zM421 200l19-34 7 42-17 29zM393 153l8-40 18 39-9 33zM357 119l-7-41 31 30 4 34z"/>
+</g>
+<path d="M178 64l35 12 43-19 43 19 35-12-12 43H190z" fill="#f8ce3a" stroke="#b88a18" stroke-width="4" stroke-linejoin="round"/>
+<path d="M106 186l150-75 150 75-150 74z" fill="#111"/>
+<path d="M175 203c40-30 98-30 142 0v37c-42 28-100 28-142 0z" fill="#111"/>
+<path d="M175 204c42-26 100-26 142 0" fill="none" stroke="#fff" stroke-width="8"/>
+<path d="M318 182v62" stroke="#111" stroke-width="5"/><circle cx="318" cy="250" r="8" fill="#111"/><path d="M318 258l-8 25 8-6 8 6z" fill="#111"/>
+<path d="M220 292c-25 0-44 19-44 44v38h160v-38c0-25-19-44-44-44z" fill="#4b2600"/>
+<path d="M92 386Q256 365 420 386l-16 57H108z" fill="#f8ce3a" stroke="#d2a51c" stroke-width="4"/>
+<text x="256" y="428" font-family="Arial,sans-serif" font-size="43" font-weight="900" text-anchor="middle" fill="#111">ESTIM</text>
+</svg>

@@ -1,0 +1,48 @@
+name: ESTIM CONNECT - vérifications
+
+on:
+  push:
+    branches: [main, refonte-institutionnelle, "implementation/**"]
+  pull_request:
+    branches: [main, refonte-institutionnelle]
+
+permissions:
+  contents: read
+
+jobs:
+  frontend:
+    name: Contrôle interface et PWA
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Vérifier la syntaxe JavaScript
+        run: node --check script.js
+      - name: Vérifier le manifeste, les icônes et le cache PWA
+        run: node scripts/validate-pwa.mjs
+
+  backend:
+    name: Compilation, schéma et tests API
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Installer les dépendances
+        run: npm install
+      - name: Générer le client Prisma
+        run: npx prisma generate
+      - name: Vérifier le schéma Prisma
+        run: npx prisma validate
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/estim_connect
+      - name: Compiler TypeScript
+        run: npm run build
+      - name: Exécuter les tests API
+        run: npm test

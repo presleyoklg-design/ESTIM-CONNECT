@@ -1,0 +1,21 @@
+{
+  "id": "./",
+  "name": "ESTIM CONNECT",
+  "short_name": "ESTIM",
+  "description": "Votre espace académique numérique ESTIM.",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#ffffff",
+  "theme_color": "#127E2A",
+  "icons": [
+    {
+      "src": "assets/1000449863(2).jpg",
+      "sizes": "1536x1527",
+      "type": "image/jpeg",
+      "purpose": "any"
+    }
+  ]
+}
