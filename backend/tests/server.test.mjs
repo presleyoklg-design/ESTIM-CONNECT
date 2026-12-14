@@ -341,3 +341,210 @@ test("un membre en lecture seule ne peut pas créer de document", async () => {
   }
 });
 
+test("le propriétaire peut modifier le rôle d'un membre sans pouvoir attribuer le rôle OWNER", async () => {
+  const user = { id: "student-owner", email: "owner@example.com", status: "ACTIVE" };
+  let updatedMember;
+  const database = {
+    session: {
+      findUnique: async () => ({ id: "session-1", expiresAt: new Date(Date.now() + 60_000), user }),
+      delete: async () => {}
+    },
+    workspace: {
+      findFirst: async ({ where }) => where.ownerId === user.id ? { id: "workspace-1" } : null
+    },
+    workspaceMember: {
+      findFirst: async ({ where }) => where.id === "member-1" ? {
+        id: "member-1", userId: "student-member", role: "EDITOR"
+      } : null,
+      update: async ({ where, data }) => {
+        updatedMember = { id: where.id, userId: "student-member", role: data.role };
+        return updatedMember;
+      }
+    },
+    $disconnect: async () => {}
+  };
+  const workspaceApp = await buildApp({ database });
+  try {
+    const headers = { authorization: "Bearer " + "h".repeat(43) };
+    const response = await workspaceApp.inject({
+      method: "PATCH",
+      url: "/api/workspaces/workspace-1/members/member-1",
+      headers,
+      payload: { role: "COMMENTER" }
+    });
+    assert.equal(response.statusCode, 200);
+    assert.equal(response.json().member.role, "COMMENTER");
+    assert.equal(updatedMember.role, "COMMENTER");
+
+    const forbidden = await workspaceApp.inject({
+      method: "PATCH",
+      url: "/api/workspaces/workspace-1/members/member-1",
+      headers,
+      payload: { role: "OWNER" }
+    });
+    assert.equal(forbidden.statusCode, 400);
+    assert.equal(forbidden.json().error, "INVALID_REQUEST");
+  } finally {
+    await workspaceApp.close();
+  }
+});
+
+
+test("GET /api/workspaces/:workspaceId/documents/:documentId/revisions retourne l'historique aux membres authentifiés", async () => {
+  const user = { id: "student-history", email: "history@example.com", status: "ACTIVE" };
+  let revisionQuery;
+  const database = {
+    session: {
+      findUnique: async () => ({ id: "session-1", expiresAt: new Date(Date.now() + 60_000), user }),
+      delete: async () => {}
+    },
+    workspaceMember: {
+      findUnique: async () => ({ role: "VIEWER" })
+    },
+    workspaceDocument: {
+      findFirst: async () => ({ id: "document-1", version: 2 })
+    },
+    workspaceRevision: {
+      findMany: async (query) => {
+        revisionQuery = query;
+        return [{ id: "revision-2", version: 2, createdAt: new Date(), author: { id: user.id, firstName: "Amina", lastName: "Test" } }];
+      }
+    },
+    $disconnect: async () => {}
+  };
+  const historyApp = await buildApp({ database });
+  try {
+    const response = await historyApp.inject({
+      method: "GET",
+      url: "/api/workspaces/workspace-1/documents/document-1/revisions",
+      headers: { authorization: "Bearer " + "i".repeat(43) }
+    });
+    assert.equal(response.statusCode, 200);
+    assert.equal(response.json().currentVersion, 2);
+    assert.equal(response.json().revisions[0].version, 2);
+    assert.equal(revisionQuery.orderBy.version, "desc");
+  } finally {
+    await historyApp.close();
+  }
+});
+
+test("POST /api/workspaces/:workspaceId/documents conserve la première version dans l'historique", async () => {
+  const user = { id: "student-author", email: "author@example.com", status: "ACTIVE" };
+  let revisionInput;
+  const document = {
+    id: "document-new",
+    workspaceId: "workspace-1",
+    title: "Premier document",
+    type: "DOCUMENT",
+    content: { html: "<p>Début</p>" },
+    version: 1,
+    createdById: user.id
+  };
+  const database = {
+    session: {
+      findUnique: async () => ({ id: "session-1", expiresAt: new Date(Date.now() + 60_000), user }),
+      delete: async () => {}
+    },
+    workspaceMember: {
+      findUnique: async () => ({ role: "OWNER" })
+    },
+    workspaceDocument: {
+      create: async () => document
+    },
+    workspaceRevision: {
+      create: async ({ data }) => { revisionInput = data; return { id: "revision-1", ...data }; }
+    },
+    $disconnect: async () => {}
+  };
+  const createApp = await buildApp({ database });
+  try {
+    const response = await createApp.inject({
+      method: "POST",
+      url: "/api/workspaces/workspace-1/documents",
+      headers: { authorization: "Bearer " + "j".repeat(43) },
+      payload: { title: "Premier document", type: "DOCUMENT", content: { html: "<p>Début</p>" } }
+    });
+    assert.equal(response.statusCode, 201);
+    assert.equal(revisionInput.documentId, "document-new");
+    assert.equal(revisionInput.version, 1);
+    assert.equal(revisionInput.authorId, user.id);
+    assert.deepEqual(revisionInput.content, document.content);
+  } finally {
+    await createApp.close();
+  }
+});
+
+
+test("un éditeur peut restaurer une ancienne version sans effacer l'historique", async () => {
+  const user = { id: "student-restore", email: "restore@example.com", status: "ACTIVE" };
+  let currentContent = { text: "Contenu actuel" };
+  let currentVersion = 3;
+  const createdRevisions = [];
+  const database = {
+    session: {
+      findUnique: async () => ({ id: "session-1", expiresAt: new Date(Date.now() + 60_000), user }),
+      delete: async () => {}
+    },
+    workspaceMember: { findUnique: async () => ({ role: "EDITOR" }) },
+    workspaceDocument: {
+      findFirst: async () => ({ id: "document-1", version: currentVersion, content: currentContent }),
+      updateMany: async ({ where, data }) => {
+        if (where.version !== currentVersion) return { count: 0 };
+        currentContent = data.content;
+        currentVersion += data.version.increment;
+        return { count: 1 };
+      }
+    },
+    workspaceRevision: {
+      findFirst: async () => ({ id: "revision-1", version: 1, content: { text: "Ancien contenu" } }),
+      create: async ({ data }) => { createdRevisions.push(data); return data; }
+    },
+    $disconnect: async () => {}
+  };
+  const restoreApp = await buildApp({ database });
+  try {
+    const response = await restoreApp.inject({
+      method: "POST",
+      url: "/api/workspaces/workspace-1/documents/document-1/revisions/revision-1/restore",
+      headers: { authorization: "Bearer " + "r".repeat(43) }
+    });
+    assert.equal(response.statusCode, 200);
+    assert.deepEqual(response.json().document.content, { text: "Ancien contenu" });
+    assert.equal(response.json().document.version, 4);
+    assert.equal(response.json().restoredFromVersion, 1);
+    assert.equal(createdRevisions.length, 1);
+    assert.equal(createdRevisions[0].version, 4);
+    assert.deepEqual(createdRevisions[0].content, { text: "Ancien contenu" });
+  } finally {
+    await restoreApp.close();
+  }
+});
+
+test("un membre en lecture seule ne peut pas restaurer une version", async () => {
+  const user = { id: "student-viewer", email: "viewer@example.com", status: "ACTIVE" };
+  const database = {
+    session: {
+      findUnique: async () => ({ id: "session-1", expiresAt: new Date(Date.now() + 60_000), user }),
+      delete: async () => {}
+    },
+    workspaceMember: { findUnique: async () => ({ role: "VIEWER" }) },
+    workspaceDocument: { findFirst: async () => ({ id: "document-1", version: 2 }) },
+    workspaceRevision: {
+      findFirst: async () => ({ id: "revision-1", version: 1, content: { text: "Ancien contenu" } }),
+      create: async () => { throw new Error("must not create a revision"); }
+    },
+    $disconnect: async () => {}
+  };
+  const restoreApp = await buildApp({ database });
+  try {
+    const response = await restoreApp.inject({
+      method: "POST",
+      url: "/api/workspaces/workspace-1/documents/document-1/revisions/revision-1/restore",
+      headers: { authorization: "Bearer " + "v".repeat(43) }
+    });
+    assert.equal(response.statusCode, 403);
+    assert.equal(response.json().error, "INSUFFICIENT_PERMISSIONS");
+  } finally {
+    await restoreApp.close();
+  }
+});
