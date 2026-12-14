@@ -20,7 +20,7 @@ const envSchema = z.object({
 const env = envSchema.parse(process.env);
 
 type DatabaseClient = Pick<PrismaClient, "$queryRawUnsafe" | "$disconnect"> &
-  Partial<Pick<PrismaClient, "user" | "session" | "workspace" | "workspaceMember" | "workspaceInvitation" | "workspaceDocument" | "workspaceRevision" | "workspaceComment" | "course" | "classSession" | "enrolment" | "student" | "courseLesson" | "courseResource" | "courseQuiz" | "quizAttempt">>;
+  Partial<Pick<PrismaClient, "user" | "session" | "workspace" | "workspaceMember" | "workspaceInvitation" | "workspaceDocument" | "workspaceRevision" | "workspaceComment" | "course" | "classSession" | "enrolment" | "student" | "courseLesson" | "courseResource" | "courseQuiz" | "quizAttempt" | "lessonProgress">>;
 type BuildAppOptions = { database?: DatabaseClient | null };
 
 const SESSION_DURATION_MS = 12 * 60 * 60 * 1000;
@@ -276,6 +276,44 @@ export async function buildApp(options: BuildAppOptions = {}) {
     if (!input.success) return reply.code(400).send({ error: "INVALID_SESSION" });
     const session = await database.classSession.create({ data: { courseId, ...input.data, startsAt: new Date(input.data.startsAt), endsAt: new Date(input.data.endsAt) } });
     return reply.code(201).send({ session });
+  });
+
+  // Suivi de progression individuel des leçons.
+  app.get("/api/learning/courses/:courseId/progress", async (request, reply) => {
+    if (!database?.course || !database.enrolment || !database.student || !database.lessonProgress) return reply.code(503).send({ error: "LEARNING_UNAVAILABLE" });
+    const user = await getAuthenticatedUser(request);
+    if (!user) return reply.code(401).send({ error: "UNAUTHENTICATED" });
+    if (user.role !== "STUDENT") return reply.code(403).send({ error: "STUDENT_ONLY" });
+    const { courseId } = request.params as { courseId: string };
+    const student = await database.student.findUnique({ where: { userId: user.id }, select: { id: true } });
+    if (!student) return reply.code(403).send({ error: "STUDENT_PROFILE_REQUIRED" });
+    const enrolled = await database.enrolment.findFirst({ where: { courseId, studentId: student.id }, select: { id: true } });
+    if (!enrolled) return reply.code(403).send({ error: "COURSE_ACCESS_DENIED" });
+    const completed = await database.lessonProgress.findMany({
+      where: { studentId: student.id, lesson: { courseId, published: true } },
+      select: { lessonId: true, completedAt: true }
+    });
+    return { completed };
+  });
+
+  app.post("/api/learning/courses/:courseId/lessons/:lessonId/complete", async (request, reply) => {
+    if (!database?.courseLesson || !database.enrolment || !database.student || !database.lessonProgress) return reply.code(503).send({ error: "LEARNING_UNAVAILABLE" });
+    const user = await getAuthenticatedUser(request);
+    if (!user) return reply.code(401).send({ error: "UNAUTHENTICATED" });
+    if (user.role !== "STUDENT") return reply.code(403).send({ error: "STUDENT_ONLY" });
+    const { courseId, lessonId } = request.params as { courseId: string; lessonId: string };
+    const student = await database.student.findUnique({ where: { userId: user.id }, select: { id: true } });
+    if (!student) return reply.code(403).send({ error: "STUDENT_PROFILE_REQUIRED" });
+    const lesson = await database.courseLesson.findFirst({ where: { id: lessonId, courseId, published: true }, select: { id: true } });
+    if (!lesson) return reply.code(404).send({ error: "LESSON_NOT_FOUND" });
+    const enrolled = await database.enrolment.findFirst({ where: { courseId, studentId: student.id }, select: { id: true } });
+    if (!enrolled) return reply.code(403).send({ error: "COURSE_ACCESS_DENIED" });
+    const progress = await database.lessonProgress.upsert({
+      where: { studentId_lessonId: { studentId: student.id, lessonId } },
+      create: { studentId: student.id, lessonId },
+      update: { completedAt: new Date() }
+    });
+    return { progress: { lessonId: progress.lessonId, completedAt: progress.completedAt } };
   });
 
   // Gestion des inscriptions ESTIM LEARNING — réservée aux enseignants du cours et à l'administration.
