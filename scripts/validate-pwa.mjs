@@ -15,7 +15,7 @@ for (const icon of manifest.icons) {
 }
 
 const shell = fs.readFileSync(path.join(root, "sw.js"), "utf8");
-const required = ["./", "./index.html", "./Style.css", "./script.js", "./manifest.webmanifest"];
+const required = ["./", "./index.html", "./Style.css", "./premium-3d.css", "./script.js", "./manifest.webmanifest"];
 for (const asset of required) {
   if (!shell.includes(JSON.stringify(asset))) throw new Error(`Ressource absente du cache PWA : ${asset}`);
 }
